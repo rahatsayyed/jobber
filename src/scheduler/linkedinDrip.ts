@@ -50,6 +50,10 @@ import { lastTriedAny, markSearchTried, rotateNames } from '../linkedin/discover
 import { loadLinkedinConfig } from '../linkedin/config.js';
 import { loadDiscoveryConfig } from '../linkedin/discoveryConfig.js';
 import type { DiscoverSearches } from './plan.js';
+import {
+  loadSessionConfig, parseDripMode, readSessionLast, readSessionNextAt, readSessionRun, totalCount,
+  type DripMode, type SessionConfig, type SessionRunRecord,
+} from './linkedinSessionConfig.js';
 
 type Db = BetterSqlite3.Database;
 
@@ -61,7 +65,7 @@ export const LI_STATE_NEXT_AT = 'linkedin_drip_next_at';
 export const LI_STATE_LAST_AT = 'linkedin_drip_last_at';
 export const LI_STATE_LAST_ACTION = 'linkedin_drip_last_action';
 export const LI_STATE_INBOX_AT = 'linkedin_inbox_last_at';
-const LI_STATE_TRIED = 'linkedin_drip_tried';
+export const LI_STATE_TRIED = 'linkedin_drip_tried';
 /** Window name prefix of a LinkedIn drip run: `drip-linkedin-<runId>`. */
 export const LI_DRIP_WINDOW = 'drip-linkedin';
 /** An item a run already tried is not offered again for this long (a failed run must not become a loop every few minutes). */
@@ -75,6 +79,10 @@ export interface LinkedinDripConfig {
   maxGapMin: number;
   /** The inbox is read at most this often, whatever else is waiting. */
   inboxGapMin: number;
+  /** LINKEDIN_DRIP_MODE: `session` (default, one long run then a break, src/scheduler/linkedinSession.ts) or `tick` (one action per tick, this file). */
+  mode: DripMode;
+  /** LINKEDIN_SESSION_* values (validated, and a bad value a problem, only in session mode). */
+  session: SessionConfig;
   /** Why the configuration is not sane; empty when it is. The lane does nothing while this is non-empty. */
   problems: string[];
 }
@@ -116,7 +124,12 @@ export function loadLinkedinDripConfig(env: NodeJS.ProcessEnv): LinkedinDripConf
   // Unset LINKEDIN_INBOX_MIN_GAP_MIN: the inbox follows REPLY_CHECK_EVERY_MIN (default 60), like the mail lane. A set value keeps working.
   const inboxGapMin = int('LINKEDIN_INBOX_MIN_GAP_MIN', replyCheckEveryMin(env), 5, 1440);
   if (minGapMin > maxGapMin) problems.push('LINKEDIN_DRIP_MIN_GAP_MIN must not exceed LINKEDIN_DRIP_MAX_GAP_MIN');
-  return { enabled, minGapMin, maxGapMin, inboxGapMin, problems };
+  const mode = parseDripMode(env.LINKEDIN_DRIP_MODE, problems);
+  // The session keys are checked only in session mode: a stale bad value must not stop the old tick behaviour.
+  const sessionProblems: string[] = [];
+  const session = loadSessionConfig(env, sessionProblems);
+  if (mode === 'session') problems.push(...sessionProblems);
+  return { enabled, minGapMin, maxGapMin, inboxGapMin, mode, session, problems };
 }
 
 /** The planner's switch: true means wakes plan no LinkedIn inbox, accept check, follow-up or new outreach. Invalid values read as true. */
@@ -201,7 +214,7 @@ function sharedApplyRoom(db: Db, env: NodeJS.ProcessEnv): boolean {
   }
 }
 
-function safeMsg(e: unknown): string {
+export function safeMsg(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);
   return redactPane(m.split('\n')[0]).replace(/\s+/g, ' ').slice(0, 200);
 }
@@ -252,7 +265,7 @@ export function recentlyTried(db: Db, now: Date): Set<string> {
   return out;
 }
 
-function markTried(db: Db, key: string, now: Date): void {
+export function markTried(db: Db, key: string, now: Date): void {
   const m = triedMap(db);
   m[key] = now.toISOString();
   const keep = Object.entries(m).filter(([, at]) => now.getTime() - Date.parse(at) < 24 * 3600_000).slice(-100);
@@ -297,7 +310,7 @@ export function markInboxDueAtStart(db: Db): void {
   try { setState(db, LI_STATE_INBOX_AT, '', new Date()); } catch { /* advisory */ }
 }
 
-function inboxDue(db: Db, now: Date, gapMin: number): boolean {
+export function inboxDue(db: Db, now: Date, gapMin: number): boolean {
   const v = getState(db, LI_STATE_INBOX_AT);
   if (!v) return true;
   const t = Date.parse(v);
@@ -558,7 +571,7 @@ function controlFor(d: DriverDeps): ControlDeps {
 function wakeUsesLinkedin(db: Db): boolean {
   try {
     const r = db.prepare(
-      "SELECT 1 AS hit FROM scheduler_runs WHERE status IN ('running','planned') AND trigger NOT IN ('mail_drip','linkedin_drip') AND tasks LIKE '%linkedin-operator%' LIMIT 1",
+      "SELECT 1 AS hit FROM scheduler_runs WHERE status IN ('running','planned') AND trigger NOT IN ('mail_drip','linkedin_drip','linkedin_session') AND tasks LIKE '%linkedin-operator%' LIMIT 1",
     ).get();
     return r !== undefined;
   } catch {
@@ -597,7 +610,7 @@ export function gate(d: DriverDeps, cfg: LinkedinDripConfig, now: Date, bypassNe
   return null;
 }
 
-interface OneRun {
+export interface OneRun {
   runId: string; status: RunStatus; reason?: string | null;
   /** Window path only: nothing was typed (window busy or refused), no run row, no alert; the tick restores the item's stamps. */
   skipped?: boolean;
@@ -638,7 +651,7 @@ function windowStartedLive(d: DriverDeps, dry: boolean): boolean {
  * (after the bounded start wait) nothing was typed: a handoff entry, one `alerts` notice per hour, a `skipped` result (the tick restores the
  * item's stamps). A busy window or any other refusal also returns `skipped`. Never throws.
  */
-async function runOne(d: DriverDeps, lock: { heartbeat: () => void }, item: LiItem, _opts: { abort?: () => boolean }): Promise<OneRun> {
+export async function runOne(d: DriverDeps, lock: { heartbeat: () => void }, item: LiItem, _opts: { abort?: () => boolean }): Promise<OneRun> {
   const dry = isDryRun(d.env);
   const disp = d.windows;
   const prepRunId = d.newRunId();
@@ -688,7 +701,7 @@ async function runOne(d: DriverDeps, lock: { heartbeat: () => void }, item: LiIt
 }
 
 /** One Telegram line per LinkedIn action (zero LLM). A failed run goes to `alerts`; a dry run says so. Never throws. */
-async function linkedinRunNotice(d: DriverDeps, item: LiItem, run: OneRun): Promise<void> {
+export async function linkedinRunNotice(d: DriverDeps, item: LiItem, run: OneRun): Promise<void> {
   try {
     if (!d.tg || !linkedinNoticeKind(item.kind)) return;
     const name = 'name' in item ? item.name : null;
@@ -823,6 +836,9 @@ export interface LinkedinDripStatus {
   waiting: { discover_due: boolean; discover_searches: number; jd_fetch: number; inbox: boolean; replies_approved: number; drafts_to_approve: number; accept_recent: boolean; accept_check: number; dms_due: number; easy_applies_ready: number; invites_ready: number; unhandled_inbound_people: number };
   /** APPLY_LINKEDIN_EASY: Easy Apply applications are a lane action (true) or left to the owner's manual queue (false, the default). */
   easyApply: boolean;
+  /** LINKEDIN_DRIP_MODE and the session-run picture (run in progress, break end, last run). */
+  mode: DripMode;
+  session: { run: SessionRunRecord | null; nextAt: string | null; last: SessionRunRecord | null; runMin: number };
 }
 
 /** Read-only picture of the lane for `npm run status` (working, limits). Fail-soft: an unreadable part reads as empty. */
@@ -842,6 +858,8 @@ export function linkedinDripStatus(db: Db, env: NodeJS.ProcessEnv, d: { now: Dat
     lastAction,
     inboxLastAt: getState(db, LI_STATE_INBOX_AT),
     easyApply: easyApplyOn(env),
+    mode: cfg.mode,
+    session: { run: readSessionRun(db), nextAt: readSessionNextAt(db), last: readSessionLast(db), runMin: cfg.session.runMin },
     waiting: {
       discover_due: (() => { try { return linkedinDiscoverDue(db, d.now); } catch { return false; } })(),
       discover_searches: n(() => { const c = loadDiscoveryConfig(); return c.jobs.length + c.posts.length; }),
@@ -859,6 +877,11 @@ export function linkedinDripStatus(db: Db, env: NodeJS.ProcessEnv, d: { now: Dat
   };
 }
 
+function countsText(c: Record<string, number>): string {
+  const parts = Object.entries(c).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`);
+  return parts.length ? ` (${parts.join(', ')})` : '';
+}
+
 /** Plain-text lines for the status screens. */
 export function renderLinkedinDripLines(s: LinkedinDripStatus, now: Date): string[] {
   const lines: string[] = [];
@@ -866,8 +889,22 @@ export function renderLinkedinDripLines(s: LinkedinDripStatus, now: Date): strin
     lines.push('linkedin drip lane: OFF (LINKEDIN_DRIP=false, wakes plan the LinkedIn tasks)');
     return lines;
   }
-  const next = s.nextAt && Date.parse(s.nextAt) > now.getTime() ? `next tick not before ${s.nextAt}` : 'next tick: due when the gates allow';
-  lines.push(`linkedin drip lane: on, ${next}${s.problems.length ? ` WARNING: ${s.problems.join('; ')} (the lane does nothing until fixed)` : ''}`);
+  const warn = s.problems.length ? ` WARNING: ${s.problems.join('; ')} (the lane does nothing until fixed)` : '';
+  if (s.mode === 'session') {
+    const run = s.session.run;
+    if (run) {
+      const left = Math.max(0, Math.ceil((Date.parse(run.ends_at) - now.getTime()) / 60_000));
+      lines.push(`linkedin drip lane: on, mode session, run in progress (started ${run.started_at}, about ${left} min left)${warn}`);
+      lines.push(`  this run: ${totalCount(run)} item(s)${countsText(run.counts)}${run.failed ? `, ${run.failed} failed` : ''}`);
+    } else {
+      const due = s.session.nextAt && Date.parse(s.session.nextAt) > now.getTime() ? `next run not before ${s.session.nextAt}` : 'next run: due when the gates allow';
+      lines.push(`linkedin drip lane: on, mode session (runs of about ${s.session.runMin} min, then a break), no run now, ${due}${warn}`);
+      if (s.session.last) lines.push(`  last run: ${s.session.last.started_at}, ${totalCount(s.session.last)} item(s)${countsText(s.session.last.counts)}${s.session.last.failed ? `, ${s.session.last.failed} failed` : ''}, ended: ${s.session.last.end_reason ?? 'unknown'}`);
+    }
+  } else {
+    const next = s.nextAt && Date.parse(s.nextAt) > now.getTime() ? `next tick not before ${s.nextAt}` : 'next tick: due when the gates allow';
+    lines.push(`linkedin drip lane: on, ${next} (mode tick)${warn}`);
+  }
   lines.push(s.lastAction ? `  last action: ${s.lastAction.kind} ${s.lastAction.at} (${s.lastAction.status})` : '  last action: none yet');
   const w = s.waiting;
   lines.push(`  waiting: discovery ${w.discover_searches === 0 ? 'no searches configured' : w.discover_due ? 'due' : 'not yet'}, job descriptions to read ${w.jd_fetch}, inbox ${w.inbox ? 'due' : 'ok'}, approved replies ${w.replies_approved}, accept check ${w.accept_recent ? 'recent page due' : 'no'}${w.accept_check ? ` + ${w.accept_check} profile(s)` : ''}, DMs due ${w.dms_due}, ${s.easyApply ? `Easy Apply ready ${w.easy_applies_ready}` : 'Easy Apply off (owner applies by hand: npm run apply:manual -- list)'}, invites ready ${w.invites_ready}`);

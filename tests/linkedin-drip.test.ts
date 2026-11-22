@@ -112,7 +112,7 @@ const pick = async (s: S, exclude: ReadonlySet<string> = new Set()) => {
 
 describe('config', () => {
   it('defaults: on, gap 8 to 20 minutes, inbox at most hourly, sane', () => {
-    expect(cfgOf()).toEqual({ enabled: true, minGapMin: 8, maxGapMin: 20, inboxGapMin: 60, problems: [] });
+    expect(cfgOf()).toEqual({ enabled: true, minGapMin: 8, maxGapMin: 20, inboxGapMin: 60, mode: 'session', session: { runMin: 35, itemGapMinSec: 20, itemGapMaxSec: 90, breakMinMin: 30, breakMaxMin: 60 }, problems: [] });
     expect(cfgOf({ LINKEDIN_DRIP: '', LINKEDIN_DRIP_MIN_GAP_MIN: ' ', LINKEDIN_DRIP_MAX_GAP_MIN: '', LINKEDIN_INBOX_MIN_GAP_MIN: '' })).toMatchObject({ enabled: true, minGapMin: 8, maxGapMin: 20, inboxGapMin: 60, problems: [] });
   });
   it('reads the switch and the gaps', () => {
@@ -531,7 +531,7 @@ describe('status lines for npm run status', () => {
       now: s.now(), env: {}, styleCfg: DEFAULT_STYLE_CONFIG, cfg: { allowedUrls: [], allowedEmails: [] }, factCheck: (t) => ({ verdict: 'pass', normalized_text: t }),
     });
     // saved drafts are auto-approved: the status line counts the approved ones that are not sent yet
-    const before = renderLinkedinDripLines(linkedinDripStatus(s.db, {}, { now: s.now(), tuning: s.d.tuning }), s.now()).join('\n');
+    const before = renderLinkedinDripLines(linkedinDripStatus(s.db, { LINKEDIN_DRIP_MODE: 'tick' }, { now: s.now(), tuning: s.d.tuning }), s.now()).join('\n');
     expect(before).toMatch(/linkedin drip lane: on, next tick: due when the gates allow/);
     expect(before).toMatch(/last action: none yet/);
     expect(before).toMatch(/inbox due/);
@@ -539,7 +539,7 @@ describe('status lines for npm run status', () => {
     expect(before).toMatch(/reply drafts approved and waiting to be sent: 1/);
     expect(before).toMatch(/people paused for an unanswered message: 1/);
     await linkedinDripTick(s.d);
-    const after = renderLinkedinDripLines(linkedinDripStatus(s.db, {}, { now: s.now(), tuning: s.d.tuning }), s.now()).join('\n');
+    const after = renderLinkedinDripLines(linkedinDripStatus(s.db, { LINKEDIN_DRIP_MODE: 'tick' }, { now: s.now(), tuning: s.d.tuning }), s.now()).join('\n');
     expect(after).toMatch(/next tick not before 2026-10-15T/);
     expect(after).toMatch(/last action: inbox .* \(ok\)/);
     expect(after).toMatch(/inbox ok/);
