@@ -330,6 +330,16 @@ const hand: EnvSpec[] = [
     restart: 'scheduler',
     restartEvidence: 'src/scheduler/linkedinDrip.ts',
   }),
+  e('LINKEDIN_DRIP_MODE', 'scheduler', 'LinkedIn session run', 'enum', {
+    default: 'session',
+    allowed: ['session', 'tick'],
+    exampleActive: false,
+    blankMeansDefault: true,
+    about: 'How the LinkedIn drip lane (LINKEDIN_DRIP) works. session (default): one long run of about LINKEDIN_SESSION_RUN_MIN minutes in the linkedin window, one item after another with a small random pause (LINKEDIN_SESSION_ITEM_GAP_MIN_SEC to MAX_SEC), then a random break (LINKEDIN_SESSION_BREAK_MIN_MIN to MAX_MIN) before the next run; every gate is re-checked before every item. tick: the old behaviour, ONE action per tick, LINKEDIN_DRIP_MIN_GAP_MIN to MAX_GAP_MIN apart. An invalid value reads as session AND stops the lane until fixed (the doctor shows why).',
+    ...tier('guarded', 'Session mode puts many LinkedIn actions into one sitting (still within every daily cap and gate); tick spreads them one by one.', 'any'),
+    restart: 'scheduler',
+    restartEvidence: 'src/scheduler/linkedinSession.ts',
+  }),
   e('JOBBER_PLATFORMS', 'scheduler', 'focused runs', 'list', {
     default: null,
     exampleActive: false,
@@ -1227,6 +1237,7 @@ const BLANK_OK = new Set<string>([
   'EMAIL_MAX_PER_DAY', 'EMAIL_DRIP_MIN_BATCH', 'EMAIL_DRIP_MAX_BATCH', 'EMAIL_DRIP_MIN_GAP_MIN', 'EMAIL_DRIP_MAX_GAP_MIN',
   'EMAIL_DRIP_INTRA_PAUSE_MIN_SEC', 'EMAIL_DRIP_INTRA_PAUSE_MAX_SEC',
   'LINKEDIN_DRIP_MIN_GAP_MIN', 'LINKEDIN_DRIP_MAX_GAP_MIN', 'LINKEDIN_INBOX_MIN_GAP_MIN', 'REPLY_CHECK_EVERY_MIN', 'WAKE_IDLE_MAX_MIN',
+  'LINKEDIN_SESSION_RUN_MIN', 'LINKEDIN_SESSION_ITEM_GAP_MIN_SEC', 'LINKEDIN_SESSION_ITEM_GAP_MAX_SEC', 'LINKEDIN_SESSION_BREAK_MIN_MIN', 'LINKEDIN_SESSION_BREAK_MAX_MIN',
   TOP_LEVEL_KEY, ...APPLY_HOST_PLATFORM_IDS.map(hostCapKey),
 ]);
 const ACTIVE_IN_EXAMPLE = new Set([
@@ -1257,6 +1268,12 @@ function limitOverride(key: string): LimitOverride {
     o.feature = 'LinkedIn drip lane';
     o.restart = 'scheduler';
     o.restartEvidence = 'src/scheduler/linkedinDrip.ts';
+  }
+  if (key.startsWith('LINKEDIN_SESSION_')) {
+    o.section = 'scheduler';
+    o.feature = 'LinkedIn session run';
+    o.restart = 'scheduler';
+    o.restartEvidence = 'src/scheduler/linkedinSession.ts';
   }
   if (key === 'EMAIL_REPLY_NUDGE_DAYS') {
     o.section = 'scheduler';

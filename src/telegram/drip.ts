@@ -16,6 +16,7 @@ import { emailAutoReplyOn } from '../outreach/emailReplyFlags.js';
 import { emailRepliesSentToday } from '../outreach/emailReplies.js';
 import { STATE_NEXT_AT, emailBrakeOn, lastSendAt, loadDripConfig, sentToday } from '../scheduler/mailDrip.js';
 import { getState } from '../scheduler/runLog.js';
+import { readSessionLast, readSessionNextAt, readSessionRun, totalCount } from '../scheduler/linkedinSessionConfig.js';
 
 export interface Button { text: string; data: string }
 
@@ -119,7 +120,22 @@ export function renderDripStatus(db: BetterSqlite3.Database, env: NodeJS.Process
   }, null);
   const c = safe(() => ceilings(db, loadOutreachConfig(env), now), null);
   L.push('', `${liOff === 'on' ? '✅' : '⏸'} **LinkedIn**: ${liOff}`);
-  L.push(`- **next tick:** ${nextTick(safe(() => getState(db, LI_STATE_NEXT_AT), null), now)}`);
+  if (lc.mode === 'session') {
+    const run = safe(() => readSessionRun(db), null);
+    L.push(`- **mode:** session run (about ${lc.session.runMin} min, then a break)`);
+    if (run) {
+      const left = Math.max(0, Math.ceil((Date.parse(run.ends_at) - now.getTime()) / 60_000));
+      const done = Object.entries(run.counts).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(', ');
+      L.push(`- **run in progress:** about **${left}** min left, **${totalCount(run)}** item(s)${done ? ` (${done})` : ''}${run.failed ? `, ${run.failed} failed` : ''}`);
+    } else {
+      L.push(`- **next run:** ${nextTick(safe(() => readSessionNextAt(db), null), now)}`);
+      const last = safe(() => readSessionLast(db), null);
+      if (last) L.push(`- **last run:** ${when(last.started_at, now)}, **${totalCount(last)}** item(s), ended: ${String(last.end_reason ?? 'unknown').replace(/[^a-z0-9_ :]/gi, '').slice(0, 40)}`);
+    }
+  } else {
+    L.push('- **mode:** tick (one action per tick)');
+    L.push(`- **next tick:** ${nextTick(safe(() => getState(db, LI_STATE_NEXT_AT), null), now)}`);
+  }
   L.push(`- **last action:** ${last?.at ? `${String(last.kind ?? 'action').replace(/[^a-z_]/gi, '').slice(0, 20)} ${when(last.at, now)}` : 'none yet'}`);
   L.push(c ? `- **today (rolling 24 h):** invites **${c.linkedin_invite.used}/${c.linkedin_invite.limit}**, messages **${c.linkedin_message.used}/${c.linkedin_message.limit}**` : '- **today:** unknown');
   L.push(...refusalLines(db, 'linkedin', now));
@@ -182,7 +198,7 @@ export class DripController {
     } finally {
       db.close();
     }
-    await io.reply(`${LANE_LABEL[lane]} drip tick requested. The daemon picks it up within 30 s; the result goes to the mail or linkedin topic. If a gate refuses it, /drip shows the reason.`);
+    await io.reply(`${LANE_LABEL[lane]} drip ${lane === 'linkedin' ? 'request (a session run now in session mode, one tick in tick mode)' : 'tick'} requested. The daemon picks it up within 30 s; the result goes to the mail or linkedin topic. If a gate refuses it, /drip shows the reason.`);
   }
 
   async cancel(token: string, io: DripIo, userId?: number): Promise<void> {
