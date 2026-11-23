@@ -191,8 +191,8 @@ const STATE_RE = /[^A-Za-z0-9 _:.,()+-]/g;
 
 /**
  * Makes the state of a worker window visible in tmux: the window user option `@jobber_state` (claude rewrites the pane title itself,
- * so a user option is used instead) is shown in the pane border (`<window>: <state>`) and in the status bar entry of the window.
- * `init` also sets the two formats once. Best effort by design: any tmux failure is swallowed, an item never fails because of it.
+ * so a user option is used instead) is shown in the pane border (`<window>: <state>`). The status bar entry is left alone (owner
+ * decision 2026-11-23: no `[state]` suffix on the window names). `init` also sets the border format once. Best effort by design: any tmux failure is swallowed, an item never fails because of it.
  */
 export async function setWindowState(run: Run, session: string, window: string, state: string, init = true): Promise<boolean> {
   try {
@@ -205,8 +205,6 @@ export async function setWindowState(run: Run, session: string, window: string, 
     if (init) {
       ok = (await set(['set-option', '-w', '-t', target, 'pane-border-status', 'top'])) && ok;
       ok = (await set(['set-option', '-w', '-t', target, 'pane-border-format', ' #{window_name}: #{@jobber_state} '])) && ok;
-      ok = (await set(['set-option', '-w', '-t', target, 'window-status-format', '#I:#W [#{@jobber_state}]'])) && ok;
-      ok = (await set(['set-option', '-w', '-t', target, 'window-status-current-format', '#I:#W [#{@jobber_state}]*'])) && ok;
     }
     return ok;
   } catch {
