@@ -30,7 +30,8 @@ import type { WindowDispatcher } from './windowDispatch.js';
 import type { ReplyFactsState } from '../outreach/replyFacts.js';
 import type { FactCheckFn } from '../outreach/emailReplies.js';
 import type { StyleConfig } from '../safety/styleGate.js';
-import { linkedinDripEnabled, linkedinDripLoop } from './linkedinDrip.js';
+import { linkedinDripEnabled } from './linkedinDrip.js';
+import { linkedinLaneLoop } from './linkedinSession.js';
 import { groupWakeSteps, runWakeThroughWindows } from './wakeWindows.js';
 import { recordWakeResult, takeWakeRequest, type WakeRequest } from './wakeRequest.js';
 import { matchThresholdFromEnv } from '../matchRubric.js';
@@ -623,7 +624,7 @@ export async function daemonLoop(d: DriverDeps, stop: { stopped: boolean }): Pro
     // The mail drip lane runs beside the wakes (its own `mail` lock), so a long wake never pauses the slow email trickle.
     drip = deps.mailDrip ? dripLoop(deps, stop) : null;
     // The LinkedIn drip lane (its own `linkedin` lock): one slow LinkedIn action at a time, so wakes never burst on LinkedIn.
-    liDrip = deps.linkedinDrip ? linkedinDripLoop(deps, stop) : null;
+    liDrip = deps.linkedinDrip ? linkedinLaneLoop(deps, stop) : null;
     // New escalations reach the owner on Telegram even while a long wake runs, so the digest has its own loop too.
     digest = deps.escalationDigest ? digestLoop(deps, stop) : null;
     // Handoff reminders and window recycle (zero LLM), also in their own loop.

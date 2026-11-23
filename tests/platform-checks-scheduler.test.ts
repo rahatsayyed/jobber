@@ -53,7 +53,9 @@ describe('scheduler doctor checks', () => {
     expect((await run(ctxWith({})))['linkedin-drip-config'].status).toBe('pass');
     const ok = (env: NodeJS.ProcessEnv) => run(ctxWith({}, { env }));
     expect((await ok({ LINKEDIN_DRIP: 'false' }))['linkedin-drip-config'].status).toBe('pass');
-    expect((await ok({ LINKEDIN_DRIP_MIN_GAP_MIN: '12', LINKEDIN_DRIP_MAX_GAP_MIN: '30' }))['linkedin-drip-config'].detail).toMatch(/12-30 min/);
+    expect((await ok({ LINKEDIN_DRIP_MODE: 'tick', LINKEDIN_DRIP_MIN_GAP_MIN: '12', LINKEDIN_DRIP_MAX_GAP_MIN: '30' }))['linkedin-drip-config'].detail).toMatch(/tick mode.*12-30 min/);
+    expect((await ok({}))['linkedin-drip-config'].detail).toMatch(/session mode: one run of about 35 min \(20-90 s between items\), then a 30-60 min break/);
+    expect((await ok({ LINKEDIN_SESSION_RUN_MIN: '5' }))['linkedin-drip-config'].status).toBe('fail');
     for (const env of [{ LINKEDIN_DRIP: 'sometimes' }, { LINKEDIN_DRIP_MIN_GAP_MIN: '30', LINKEDIN_DRIP_MAX_GAP_MIN: '10' }, { LINKEDIN_INBOX_MIN_GAP_MIN: '1' }, { LINKEDIN_DRIP_MAX_GAP_MIN: 'soon' }]) {
       const r = (await ok(env))['linkedin-drip-config'];
       expect(r.status, JSON.stringify(env)).toBe('fail');

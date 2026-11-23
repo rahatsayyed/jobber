@@ -93,6 +93,28 @@ or an inbound row never escalated, noise excepted) gets no DM, follow-up or invi
 reply to that very message may go. `npm run status -- working` and `limits` show the lane (next tick, last action, what is waiting, drafts waiting for
 approval); `npm run scheduler -- --status` prints `next linkedin drip not before`.
 
+**LinkedIn session run mode** (`LINKEDIN_DRIP_MODE=session`, the default; `src/scheduler/linkedinSession.ts`, config and state keys in
+`src/scheduler/linkedinSessionConfig.ts`). `LINKEDIN_DRIP_MODE=tick` keeps the one-action-per-tick behaviour described above, unchanged. In session
+mode the 30 second tick only decides "is a run due and are all gates open": no stored break (`linkedin_session_next_at` in `scheduler_state`, so a
+restart never resets it), no kill switch or `all`/`linkedin` halt, outside quiet hours and inside `LINKEDIN_ACTIVE_HOURS`, no usage backoff, no wake
+with a `linkedin-operator` step running, a sane configuration and at least one item ready. Then ONE run starts: it takes the `linkedin` lock for the
+whole run and works for about `LINKEDIN_SESSION_RUN_MIN` minutes (default 35, 10 to 60). Inside the run code keeps choosing the next item itself
+(`pickLinkedinItem`, same order, fairness streaks, `recentlyTried`, ceilings; the model never chooses), dispatches it exactly as the tick mode does
+(ONE `linkedin-operator` item per work item typed into the `linkedin` window, `/clear` after each by the WindowDispatcher) and waits a random
+`LINKEDIN_SESSION_ITEM_GAP_MIN_SEC` to `_MAX_SEC` (default 20 to 90 seconds) before the next one. **Before every item** the kill switch, halts, quiet
+hours, active hours, usage backoff and wake collision are checked again, and the picker offers nothing for a kind whose daily ceiling is full. The run
+ends on the first closed gate, a usage-limit or killed result, an empty queue (`queue_empty`), the spent time budget (`time_budget`, an item is not
+started if its gap would cross the end), three failed items in a row (`too_many_failures`) or a window that could not take the item
+(`window_unavailable`, nothing typed, the item stays due). After the run the lane rests for a random `LINKEDIN_SESSION_BREAK_MIN_MIN` to `_MAX_MIN`
+(default 30 to 60 minutes) and the next run starts later. An invalid `LINKEDIN_DRIP_MODE` or `LINKEDIN_SESSION_*` value (run length outside 10 to 60,
+a min above its max) is the default AND stops the lane with `bad_config` in session mode (tick mode ignores the session keys). A run record left by a
+dead daemon is closed as `crashed` at the next tick and starts the break. Each run is ONE `scheduler_runs` row (trigger `linkedin_session`, summary
+JSON with the counts per item kind, `failed` and `end_reason`), and the Telegram `linkedin` topic gets one silent start notice and one silent end
+summary per run (the per-action notices continue). `npm run status -- working`, `/drip` and the doctor show mode, the run in progress with the time
+left and its counts, the end of the break and the last run. `/drip` "LinkedIn now" starts a session run now (it lifts only the break; every gate
+still applies). Per-item dispatch keeps the old failure handling; a tick-mode `linkedin_drip_next_at` is not touched in session mode. Not verified live:
+a full 35 minute run against the real `linkedin` window and a real LinkedIn account.
+
 ### Adaptive wake delay (`WAKE_IDLE_MAX_MIN`)
 
 Code in `src/scheduler/adaptiveWake.ts`, used by `src/scheduler/driver.ts`; zero LLM, no gate, cap or code pass cadence changes. A wake that ended `ok` and

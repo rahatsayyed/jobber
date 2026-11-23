@@ -149,10 +149,13 @@ export function schedulerChecks(): Check[] {
       async run(ctx) {
         const c = loadLinkedinDripConfig(mergedEnv(ctx));
         if (c.problems.length > 0) {
-          return fail(`the LinkedIn drip lane does nothing until fixed: ${c.problems.join('; ')}`, 'fix LINKEDIN_DRIP, LINKEDIN_DRIP_MIN_GAP_MIN, LINKEDIN_DRIP_MAX_GAP_MIN and LINKEDIN_INBOX_MIN_GAP_MIN in .env');
+          return fail(`the LinkedIn drip lane does nothing until fixed: ${c.problems.join('; ')}`, 'fix LINKEDIN_DRIP, LINKEDIN_DRIP_MODE, LINKEDIN_DRIP_MIN_GAP_MIN, LINKEDIN_DRIP_MAX_GAP_MIN, LINKEDIN_INBOX_MIN_GAP_MIN and the LINKEDIN_SESSION_* keys in .env');
+        }
+        if (c.enabled && c.mode === 'session') {
+          return pass(`on, session mode: one run of about ${c.session.runMin} min (${c.session.itemGapMinSec}-${c.session.itemGapMaxSec} s between items), then a ${c.session.breakMinMin}-${c.session.breakMaxMin} min break; wakes plan no LinkedIn sends`);
         }
         return pass(c.enabled
-          ? `on: one LinkedIn action every ${c.minGapMin}-${c.maxGapMin} min, inbox read at most every ${c.inboxGapMin} min; wakes plan no LinkedIn sends`
+          ? `on, tick mode: one LinkedIn action every ${c.minGapMin}-${c.maxGapMin} min, inbox read at most every ${c.inboxGapMin} min; wakes plan no LinkedIn sends`
           : 'off (LINKEDIN_DRIP=false): wakes plan the LinkedIn inbox, follow-ups and new outreach like before');
       },
     },

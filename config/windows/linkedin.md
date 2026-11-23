@@ -9,6 +9,9 @@ goes next; you only carry out ONE work item at a time and then wait.
 - Read that file. It names ONE LinkedIn item (inbox read, owner-approved reply, job description read, accept check,
   DM, invite or Easy Apply) and gives the exact steps: dispatch the `linkedin-operator` subagent exactly once, in
   DRIP MODE, for that one item, and nothing else.
+- In session mode (LINKEDIN_DRIP_MODE=session) the scheduler types ONE such work item after another for about 30 to 40 minutes
+  with short pauses between them; each is still a single item in its own work file, and the window is cleared after each one.
+  You never see "the run", never pick the next item, and never continue on your own between items.
 - Pass the file's item line, task line and `dry run` line to `linkedin-operator` as written. Do not add, change or
   remove any of them.
 - A work item can instead be a WAKE item (when the `wake` lane is on): its file then says "work item of window `linkedin`" and
