@@ -133,15 +133,15 @@ Requirements, each with a test:
 
 ## Task 7: Telegram bot branding (docs only, no ccgram patching, no Telegram calls)
 
-Owner wants the bot's start screen to say "Jobber, built by Rahat" with a link to https://github.com/rahatsayyed/jobber instead of "ccgram".
+Owner wants the bot's start screen to say "Jobber, built by Jane" with a link to https://github.com/<owner>/jobber instead of "ccgram".
 
 **Files:** create `docs/telegram-branding.md`; modify `docs/superpowers/specs/2026-10-14-ccgram-review.md` only by appending a short "Branding" section.
 
 1. Find out, from web pages only (GitHub `alexei-led/ccgram` at tag v4.16.0, its docs and README; do not install, execute or read the installed copy), where the `/start` greeting text and the bot's visible name come from, and whether any env var or config file changes them. Record the finding (file, setting name, or "hard-coded") in the review doc's Branding section. Do not patch, fork or wrap ccgram.
 2. Write `docs/telegram-branding.md` with exact text the owner pastes into BotFather, nothing else:
    - `/setname`: `Jobber`
-   - `/setabouttext` (max 120 characters): `Jobber: autonomous job-hunting agent, built by Rahat. https://github.com/rahatsayyed/jobber`
-   - `/setdescription` (max 512 characters, shown on the empty chat screen before Start): `Jobber finds roles, tailors resumes and handles outreach within strict limits. Built by Rahat. Source: https://github.com/rahatsayyed/jobber`
+   - `/setabouttext` (max 120 characters): `Jobber: autonomous job-hunting agent, built by Jane. https://github.com/<owner>/jobber`
+   - `/setdescription` (max 512 characters, shown on the empty chat screen before Start): `Jobber finds roles, tailors resumes and handles outreach within strict limits. Built by Jane. Source: https://github.com/<owner>/jobber`
    - `/setcommands`: the full list from the CLAUDE.md "Setting up Telegram slash commands" block, plus `limits`, `working`, `health` with one-line descriptions.
    - A note that Telegram renders URLs as tappable links in these fields but does not support HTML or Markdown hyperlinks there, so the visible text is the URL.
    - A note that the greeting message ccgram sends after `/start` stays whatever ccgram hard-codes unless step 1 found a setting; if it is hard-coded, say so plainly and list the two options (accept it, or patch ccgram in a private fork, owner's call) without choosing.

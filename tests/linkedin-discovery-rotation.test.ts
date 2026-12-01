@@ -5,25 +5,21 @@ import { markSearchTried, rotateNames } from '../src/linkedin/discoverRotation.j
 import { pickDiscoverNames, LINKEDIN_DISCOVER_MAX_PER_WAKE } from '../src/scheduler/plan.js';
 import { mentionsRole } from '../src/linkedin/searchPosts.js';
 
-describe('shipped config/linkedin-discovery.json', () => {
+describe('the resolved linkedin-discovery config (user-data, else the example)', () => {
   const cfg = loadDiscoveryConfig();
   it('is schema valid and has several named post searches with unique names', () => {
     expect(discoveryConfigSchema.safeParse(JSON.parse(JSON.stringify(cfg))).success).toBe(true);
     const names = cfg.posts.map((p) => p.name);
-    expect(names.length).toBeGreaterThanOrEqual(5);
+    expect(names.length).toBeGreaterThanOrEqual(2);
     expect(new Set(names).size).toBe(names.length);
     expect(names).toContain('default');
-  });
-  it('covers referral phrasing, MERN/Node/React, Gulf and remote', () => {
-    const all = JSON.stringify(cfg.posts).toLowerCase();
-    for (const w of ['referral', 'mern', 'node', 'react', 'dubai', 'pune', 'bangalore', 'hyderabad', 'remote']) expect(all).toContain(w);
   });
   it('every post search builds a url and its role definition can match a post', () => {
     for (const p of cfg.posts) {
       const u = new URL(buildPostsSearchUrl(p));
       expect(u.pathname).toBe('/search/results/content/');
       expect(u.searchParams.get('keywords')!.length).toBeGreaterThan(10);
-      expect(mentionsRole('Hiring a MERN stack React Node.js full stack developer', p.role)).toBe(true);
+      expect(mentionsRole(`Hiring a ${p.role.replace(/["()]/g, ' ').split(/\s+OR\s+/i)[0]} engineer`, p.role)).toBe(true);
     }
   });
 });

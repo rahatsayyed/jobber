@@ -13,12 +13,12 @@ Restart rule of thumb: an MCP server keeps what it loaded at start. After you ch
 | File | Purpose | Read by | Reload | Validate |
 |---|---|---|---|---|
 | `config/platforms.json` | The platform registry: every job source, whether it is on, how far it was verified, attribution for imported feeds | `src/sources/registry.ts` (`loadRegistry`), used by the code pass and `source_status` | per code pass | `npm run doctor` check `source_status`; see [sources-and-platforms.md](sources-and-platforms.md) |
-| `config/portals.json` | Which company boards and aggregator feeds to fetch, plus the title and location filters | `src/sources/boards/filters.ts` (`loadPortals`), used by the code pass and `job-fetch.list_new_jobs` | per fetch; a restart is needed only if the server was started before the file existed (unverified) | `npm run doctor` check `config-files` (parses and needs a `tracked_companies` array); slugs: `npx tsx scripts/check-portal.ts` |
-| `config/target-regions.json` | Home region, target regions (Gulf), remote and `remote_anywhere` switches for the location gate | `src/targetRegions.ts`, called by `gates.apply_vetoes` | per call | `npm run doctor` check `config-files` (needs `home` and `targets` arrays) |
-| `config/linkedin-discovery.json` | Named LinkedIn job searches and hiring-post searches | `src/linkedin/discoveryConfig.ts` | read with each search call (unverified for posts) | `npm run doctor` check `config-files` (parses, must be a JSON object only) |
-| `config/naukri-discovery.json` | Named Naukri searches (`searches[]`: `name`, `query`, optional `location`, `limit` 1 to 40, default 20); the `naukri-operator` runs them by name, with a random 2 to 5 second pause before every search after the first | `src/naukri/discover.ts` (`loadNaukriDiscoveryConfig`), `scripts/scheduler.ts` (names only) | read when the scheduler starts a wake and by each `naukri_discover` call | an invalid file yields no searches and a note on stderr |
-| `config/wellfound-discovery.json` | Named Wellfound searches (`searches[]`: `name`, `role`, optional `location`, `remote`, `limit` 1 to 40, default 20); the planner schedules Wellfound only when this names a search AND `secrets/wellfound-state.json` exists | `src/wellfound/discover.ts` (`loadWellfoundDiscoveryConfig`), `scripts/scheduler.ts` | as the Naukri file | an invalid file yields no searches (and no Wellfound task) |
-| `config/role-families.json` | Role gate: allowed title families, deny words, pay-model phrases, borderline families | `src/roleGate.ts` (`loadRoleGateConfig`) | per call | read errors fall back to the built-in defaults and `gates.apply_vetoes` shows a `role gate config invalid` flag |
+| `user-data/portals.json` | Which company boards and aggregator feeds to fetch, plus the title and location filters | `src/sources/boards/filters.ts` (`loadPortals`), used by the code pass and `job-fetch.list_new_jobs` | per fetch; a restart is needed only if the server was started before the file existed (unverified) | `npm run doctor` check `config-files` (parses and needs a `tracked_companies` array); slugs: `npx tsx scripts/check-portal.ts` |
+| `user-data/target-regions.json` | Home region, target regions (Gulf), remote and `remote_anywhere` switches for the location gate | `src/targetRegions.ts`, called by `gates.apply_vetoes` | per call | `npm run doctor` check `config-files` (needs `home` and `targets` arrays) |
+| `user-data/linkedin-discovery.json` | Named LinkedIn job searches and hiring-post searches | `src/linkedin/discoveryConfig.ts` | read with each search call (unverified for posts) | `npm run doctor` check `config-files` (parses, must be a JSON object only) |
+| `user-data/naukri-discovery.json` | Named Naukri searches (`searches[]`: `name`, `query`, optional `location`, `limit` 1 to 40, default 20); the `naukri-operator` runs them by name, with a random 2 to 5 second pause before every search after the first | `src/naukri/discover.ts` (`loadNaukriDiscoveryConfig`), `scripts/scheduler.ts` (names only) | read when the scheduler starts a wake and by each `naukri_discover` call | an invalid file yields no searches and a note on stderr |
+| `user-data/wellfound-discovery.json` | Named Wellfound searches (`searches[]`: `name`, `role`, optional `location`, `remote`, `limit` 1 to 40, default 20); the planner schedules Wellfound only when this names a search AND `secrets/wellfound-state.json` exists | `src/wellfound/discover.ts` (`loadWellfoundDiscoveryConfig`), `scripts/scheduler.ts` | as the Naukri file | an invalid file yields no searches (and no Wellfound task) |
+| `user-data/role-families.json` | Role gate: allowed title families, deny words, pay-model phrases, borderline families | `src/roleGate.ts` (`loadRoleGateConfig`) | per call | read errors fall back to the built-in defaults and `gates.apply_vetoes` shows a `role gate config invalid` flag |
 | `config/deal-breakers.json` | Keywords that exclude a job | `src/vetoes.ts` (`loadDealBreakers`) | per call | `npm run doctor` check `config-files` (parses, must be a JSON object; it does not check `keywords`) |
 | `config/replies.json` | Whether detected replies may be auto-recorded | `src/replies.ts` (`loadRepliesConfig`) | per call | `npm run doctor` check `config-files` (parses, must be a JSON object) |
 | `user-data/resume.json` | Base resume the agent tailors (the agent never edits it) | resume MCP, matcher | restart after a change (unverified inference: MCP servers keep what they loaded) | none found |
@@ -37,11 +37,11 @@ npm run user-data -- init
 
 This copies each missing template into `user-data/` and prints one line per file. `npm run user-data -- migrate` instead copies files from their pre-8D legacy locations (the old input and config folders, listed in `src/lib/userData.ts`) when the new file is absent. Never paste real personal data into a doc, a commit or a chat that is not the setup wizard.
 
-### config/portals.json
+### user-data/portals.json
 
 Purpose: board-wide discovery. Board jobs are filtered ONLY by this file, not by the Role and Location preferences.
 
-Schema pointer: `loadPortals` in `src/sources/boards/filters.ts`. Required: `tracked_companies` (array), `title_filter.positive` and `title_filter.negative` (arrays, positive not empty), `location_filter.allow` (array, not empty), `location_filter.global` (array if present). An entry with a bad slug, unknown `ats` or no name is skipped and reported as a warning; the rest still run. The error text starts with `config/portals.json:`.
+Schema pointer: `loadPortals` in `src/sources/boards/filters.ts`. Required: `tracked_companies` (array), `title_filter.positive` and `title_filter.negative` (arrays, positive not empty), `location_filter.allow` (array, not empty), `location_filter.global` (array if present). An entry with a bad slug, unknown `ats` or no name is skipped and reported as a warning; the rest still run. The error text starts with `user-data/portals.json:`.
 
 ```json
 {
@@ -59,9 +59,9 @@ Schema pointer: `loadPortals` in `src/sources/boards/filters.ts`. Required: `tra
 npx tsx scripts/check-portal.ts greenhouse example-co
 ```
 
-It prints how many jobs the board returned and how many pass your filters; exit code 0 is ok, 1 a fetch failure, 2 a usage or slug problem. For Workday add `--wd <wdN> --site <site>`; the aggregators (`hackernews`, `himalayas`, `weworkremotely`) take no slug. The full rule syntax (`word:`, `lead:`, `stem:`, `a + b`) and the aggregator terms are described in the "Preferences" section of `CLAUDE.md`. Himalayas and We Work Remotely terms: check upstream before enabling. Keep the Gulf terms in `location_filter.allow` in step with `config/target-regions.json` (a test checks the `remote_anywhere` pair).
+It prints how many jobs the board returned and how many pass your filters; exit code 0 is ok, 1 a fetch failure, 2 a usage or slug problem. For Workday add `--wd <wdN> --site <site>`; the aggregators (`hackernews`, `himalayas`, `weworkremotely`) take no slug. The full rule syntax (`word:`, `lead:`, `stem:`, `a + b`) and the aggregator terms are described in the "Preferences" section of `CLAUDE.md`. Himalayas and We Work Remotely terms: check upstream before enabling. Keep the Gulf terms in `location_filter.allow` in step with `user-data/target-regions.json` (a test checks the `remote_anywhere` pair).
 
-### config/target-regions.json
+### user-data/target-regions.json
 
 Purpose: the deterministic location backstop. A matcher location FAIL for a posting that names a target region becomes a visible FLAG, never a silent pass.
 
@@ -76,15 +76,15 @@ Schema pointer: `loadTargetRegionsStatus` in `src/targetRegions.ts`. Missing fil
 }
 ```
 
-`remote_anywhere` is on only for the boolean `true`; anything else is off. Its meaning (and the restriction markers that override it) is in `CLAUDE.md` "Target regions". The same switch also lives under `location_filter` in `config/portals.json`; keep both equal.
+`remote_anywhere` is on only for the boolean `true`; anything else is off. Its meaning (and the restriction markers that override it) is in `CLAUDE.md` "Target regions". The same switch also lives under `location_filter` in `user-data/portals.json`; keep both equal.
 
-### config/linkedin-discovery.json
+### user-data/linkedin-discovery.json
 
 Purpose: named LinkedIn job searches (`jobs[]`) and hiring-post searches (`posts[]`) for the `linkedin_search_jobs` and `linkedin_search_posts` tools (main account, extraction selectors live-unverified). It replaced the old discover config file (plan 8G Task 14); the typed tools take only a search name and the URL is built in code.
 
 Schema pointer: `src/linkedin/discoveryConfig.ts`. A job entry is `name`, `keyword`, plus optional `location`, `posted_within_seconds`, `remote_only`, `easy_apply_only`, `experience_level` and `limit`; a post entry is `name`, `role`, `geo` and `limit`.
 
-### config/role-families.json
+### user-data/role-families.json
 
 Purpose: the deterministic role gate. Keys: `deny` (title words, regular expressions, whole-word, win over everything), `deny_intern` and `allow_intern`, `pay_model_phrases` (checked in the title and the posting), `allow` (families with `patterns`, optional `needs_not`), `borderline` (families that go to the matcher with `role_gate: borderline`; `requires_signal: true` rejects the title unless the title or posting shows a javascript, react, node or full-stack signal), `signal_patterns`. Patterns are case-insensitive regular expressions on the title. Schema and rules: `parseRoleGateConfig` in `src/roleGate.ts`. Existing queued rows: `npm run matches:regate`.
 

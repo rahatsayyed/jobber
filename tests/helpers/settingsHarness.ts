@@ -34,8 +34,8 @@ export interface SettingsSetup {
 export async function setupSettings(over: Partial<SettingsDeps> = {}): Promise<SettingsSetup> {
   const fs = memFs({
     [ENV_PATH]: fixtureText('env.fixture') + 'JOBBER_DRY_RUN=true\n',
-    [`${ROOT}/config/portals.json`]: fixtureText('portals.json'),
-    [`${ROOT}/config/target-regions.json`]: fixtureText('target-regions.json'),
+    [`${ROOT}/user-data/portals.json`]: fixtureText('portals.json'),
+    [`${ROOT}/user-data/target-regions.json`]: fixtureText('target-regions.json'),
     [`${ROOT}/config/deal-breakers.json`]: fixtureText('deal-breakers.json'),
     [`${ROOT}/config/replies.json`]: fixtureText('replies.json'),
     [`${ROOT}/user-data/languages.json`]: fixtureText('languages.json'),

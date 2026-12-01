@@ -39,7 +39,7 @@ export interface JobFacts { company?: string | null; source?: string | null; url
 /** `languagesInvalid` (with `languages: null`) = config file present but an entry is invalid; null alone = file missing. */
 export interface VetoExtras {
   facts?: JobFacts; now?: Date; languages?: LanguageConfig | null; languagesInvalid?: string;
-  // Target regions (config/target-regions.json). undefined = caller does not use them; null (+ targetRegionsInvalid) = the file is invalid: no downgrade, a flag.
+  // Target regions (user-data/target-regions.json). undefined = caller does not use them; null (+ targetRegionsInvalid) = the file is invalid: no downgrade, a flag.
   targetRegions?: TargetRegions | null; targetRegionsInvalid?: string;
   // Role gate (src/roleGate.ts). undefined = caller does not use it. `roleGateInvalid` = the config file is invalid and the built-in defaults ran: a flag.
   roleGate?: RoleGateConfig; roleGateInvalid?: string;

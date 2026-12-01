@@ -1,4 +1,4 @@
-// Offline audit of config/portals.json, config/platforms.json and config/portals-seed.json (no network, no database).
+// Offline audit of user-data/portals.json, config/platforms.json and user-data/portals-seed.json (no network, no database).
 //   npm run portals:validate [-- --strict] [--json]
 // Exit codes: 0 clean (or only warnings), 1 errors (or warnings with --strict).
 import { auditPortals } from '../src/sources/portalsAudit.js';

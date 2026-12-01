@@ -210,12 +210,12 @@ describe.each(['himalayas', 'weworkremotely'] as const)('aggregators config: %s'
   });
   it('bounds max_pages, warns on a bad shape and on a bad domain, and keeps the rest', () => {
     for (const bad of [0, 51, 1.5, '3']) {
-      expect(cfg({ [key]: { enabled: true, max_pages: bad } }).warnings).toEqual([`config/portals.json: aggregators.${key} skipped: max_pages must be an integer from 1 to 50`]);
+      expect(cfg({ [key]: { enabled: true, max_pages: bad } }).warnings).toEqual([`user-data/portals.json: aggregators.${key} skipped: max_pages must be an integer from 1 to 50`]);
     }
-    expect(cfg({ [key]: 5 }).warnings).toEqual([`config/portals.json: aggregators.${key} skipped: must be an object`]);
+    expect(cfg({ [key]: 5 }).warnings).toEqual([`user-data/portals.json: aggregators.${key} skipped: must be an object`]);
     const r = cfg({ [key]: { enabled: true, domain: 'bad' } });
     expect(r.config?.tracked_companies).toEqual([]);
-    expect(r.warnings).toEqual([`config/portals.json: aggregators.${key} skipped: domain must be "de" or "com"`]);
+    expect(r.warnings).toEqual([`user-data/portals.json: aggregators.${key} skipped: domain must be "de" or "com"`]);
     expect(extraConfigProblem({ ats: key, domain: 'bad' })).toContain('domain');
   });
 });

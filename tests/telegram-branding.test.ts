@@ -18,8 +18,8 @@ describe('telegram branding doc', () => {
     expect(block('setdescription').length).toBeLessThanOrEqual(512);
   });
   it('contains the GitHub URL', () => {
-    expect(doc).toContain('https://github.com/rahatsayyed/jobber');
-    expect(block('setabouttext')).toContain('https://github.com/rahatsayyed/jobber');
+    expect(doc).toContain('https://github.com/<owner>/jobber');
+    expect(block('setabouttext')).toContain('https://github.com/<owner>/jobber');
   });
   it('setcommands lists limits, working and health', () => {
     const names = block('setcommands').split('\n').map((l) => l.split(' - ')[0]);

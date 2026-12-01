@@ -143,8 +143,8 @@ function portals(value: unknown, text: string, ctx: ValidateCtx): SchemaResult {
   const r = viaTempFile('portals.json', text, (f) => loadPortals(f));
   const errors: string[] = [];
   const warnings: string[] = [];
-  if (r.error) errors.push(boundQuoted(r.error.replace(/^config\/portals\.json: /, '')));
-  for (const w of r.warnings ?? []) errors.push(boundQuoted(w.replace(/^config\/portals\.json: /, '')));
+  if (r.error) errors.push(boundQuoted(r.error.replace(/^user-data\/portals\.json: /, '')));
+  for (const w of r.warnings ?? []) errors.push(boundQuoted(w.replace(/^user-data\/portals\.json: /, '')));
   if (isObj(value) && Array.isArray(value.tracked_companies)) {
     value.tracked_companies.forEach((c, i) => {
       if (isObj(c) && c.enabled !== undefined && typeof c.enabled !== 'boolean') warnings.push(`tracked_companies[${i}].enabled: must be exactly true or false, anything else leaves the company off`);
@@ -223,11 +223,11 @@ function view(id: string, rel: string, viewReason: string): FileEntry {
 }
 
 const ENTRIES: FileEntry[] = [
-  make({ id: 'portals', rel: 'config/portals.json', area: 'config', tier: 'normal', restart: 'next_run' }, portals),
-  make({ id: 'target-regions', rel: 'config/target-regions.json', area: 'config', tier: 'normal', weakTier: 'guarded', weakens: weakTargetRegions, restart: 'next_run' }, targetRegions),
+  make({ id: 'portals', rel: 'user-data/portals.json', area: 'user-data', tier: 'normal', restart: 'next_run' }, portals),
+  make({ id: 'target-regions', rel: 'user-data/target-regions.json', area: 'user-data', tier: 'normal', weakTier: 'guarded', weakens: weakTargetRegions, restart: 'next_run' }, targetRegions),
   make({ id: 'deal-breakers', rel: 'config/deal-breakers.json', area: 'config', tier: 'normal', weakTier: 'guarded', weakens: weakDealBreakers, restart: 'next_run' }, (v) => validateDealBreakers(v)),
   make({ id: 'replies', rel: 'config/replies.json', area: 'config', tier: 'normal', weakTier: 'safety', weakens: weakReplies, restart: 'next_run' }, (v) => validateReplies(v)),
-  make({ id: 'linkedin-discovery', rel: 'config/linkedin-discovery.json', area: 'config', tier: 'normal', restart: 'next_run' }, (v) => validateDiscovery(v)),
+  make({ id: 'linkedin-discovery', rel: 'user-data/linkedin-discovery.json', area: 'user-data', tier: 'normal', restart: 'next_run' }, (v) => validateDiscovery(v)),
   make({ id: 'languages', rel: 'user-data/languages.json', area: 'user-data', tier: 'normal', weakTier: 'guarded', weakens: weakLanguages, restart: 'next_run' }, languages),
   make({ id: 'easy-apply-answers', rel: 'user-data/easy-apply-answers.json', area: 'user-data', tier: 'normal', restart: 'none' }, (v) => validateAnswers(v)),
   make({ id: 'profile', rel: 'user-data/profile.json', area: 'user-data', tier: 'normal', restart: 'next_run' }, (v) => profile(v)),

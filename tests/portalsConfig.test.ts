@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { loadPortals, locationAllowed, titlePasses } from '../src/sources/boards/filters.js';
 
-const { config, error, warnings } = loadPortals();
+const PREFS_PORTALS = 'tests/fixtures/prefs/portals.json';
+const PREFS_REGIONS = 'tests/fixtures/prefs/target-regions.json';
 
-describe('config/portals.json (the real file)', () => {
+const { config, error, warnings } = loadPortals(PREFS_PORTALS);
+
+describe('prefs fixture (a realistic portals file)', () => {
   it('loads with no error and no dropped entries', () => {
     expect(error).toBeNull();
     expect(warnings).toEqual([]);
@@ -11,7 +14,7 @@ describe('config/portals.json (the real file)', () => {
   });
   it('keeps the four original boards enabled and every new-vendor example and aggregator DISABLED (user supplies tenants and enables them after check-portal)', () => {
     const tracked = config!.tracked_companies;
-    expect(tracked.filter((c) => c.enabled).map((c) => `${c.ats}:${c.slug}`)).toEqual(['greenhouse:gitlab', 'greenhouse:razorpaysoftwareprivatelimited', 'lever:meesho', 'ashby:linear']);
+    expect(tracked.filter((c) => c.enabled).map((c) => `${c.ats}:${c.slug}`)).toEqual(['greenhouse:gitlab', 'greenhouse:acme', 'lever:globex', 'ashby:linear']);
     expect(tracked.filter((c) => c.ats === 'workday').every((c) => c.wd && c.site)).toBe(true);
     expect(tracked.some((c) => ['hackernews', 'himalayas', 'weworkremotely'].includes(c.ats) && c.enabled)).toBe(false);
     expect(tracked.filter((c) => ['hackernews', 'himalayas', 'weworkremotely'].includes(c.ats))).toHaveLength(3);

@@ -2,6 +2,8 @@
   "version": 1,
   "roles": ["example developer"],
   "locations": ["Example City"],
+  "hunt_role": "software engineer",
+  "hunt_location": "remote",
   "remote_ok": true,
   "remote_anywhere": false,
   "salary": {

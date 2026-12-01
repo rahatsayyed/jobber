@@ -6,11 +6,11 @@ const c = (body: string, extra: { subject?: string; cls?: string; automated?: bo
 
 describe('safe asks', () => {
   const SAFE: Array<[string, string, SafeKind[]]> = [
-    ['current ctc plain', 'Hi Rahat,\nPlease share your current CTC.\nRegards,\nPriya', ['ctc_current']],
+    ['current ctc plain', 'Hi Jane,\nPlease share your current CTC.\nRegards,\nPriya', ['ctc_current']],
     ['expected ctc plain', 'Hello,\nWhat is your expected CTC?\nThanks', ['ctc_expected']],
     ['both in one line', 'Hi,\nPlease share your current and expected CTC.', ['ctc_current', 'ctc_expected']],
     ['both slash', 'Kindly confirm current/expected CTC.', ['ctc_current', 'ctc_expected']],
-    ['both separate sentences', 'Hi Rahat, thanks for applying. What is your current CTC? And your expected CTC?', ['ctc_current', 'ctc_expected']],
+    ['both separate sentences', 'Hi Jane, thanks for applying. What is your current CTC? And your expected CTC?', ['ctc_current', 'ctc_expected']],
     ['salary expectations', 'Could you tell us your salary expectations?', ['ctc_expected']],
     ['current salary', 'May I know your current salary please?', ['ctc_current']],
     ['notice period', 'What is your notice period?', ['notice_period']],
@@ -23,7 +23,7 @@ describe('safe asks', () => {
     ['earliest joining', 'Please share your earliest joining date.', ['availability']],
     ['work authorization', 'Do you have a valid work permit for the UAE?', ['work_authorization']],
     ['visa', 'Are you eligible to work in the UK? Do you need visa sponsorship?', ['work_authorization']],
-    ['mixed safe set', 'Hi Rahat,\nPlease share: current CTC, expected CTC, notice period and current location.', ['ctc_current', 'ctc_expected', 'notice_period', 'location']],
+    ['mixed safe set', 'Hi Jane,\nPlease share: current CTC, expected CTC, notice period and current location.', ['ctc_current', 'ctc_expected', 'notice_period', 'location']],
     ['hinglish current ctc', 'Hi, aapka current ctc kya hai?', ['ctc_current']],
     ['hinglish current ctc 2', 'current ctc kya hai', ['ctc_current']],
     ['hinglish expected', 'Expected ctc bataiye please', ['ctc_expected']],
@@ -31,7 +31,7 @@ describe('safe asks', () => {
     ['hinglish location', 'Aap abhi kahan se ho? current location batao', ['location']],
     ['filler closing', 'Please share your current CTC and notice period. Let us know at the earliest.', ['ctc_current', 'notice_period']],
     ['signature with site', 'Please share your notice period.\nRegards,\nAsha | HR Manager\nwww.acme.example', ['notice_period']],
-    ['quoted text ignored', 'What is your notice period?\n\nOn Mon, 2 Nov 2026, Rahat wrote:\n> I can share my resume and attend an interview any time.', ['notice_period']],
+    ['quoted text ignored', 'What is your notice period?\n\nOn Mon, 2 Nov 2026, Jane wrote:\n> I can share my resume and attend an interview any time.', ['notice_period']],
   ];
   for (const [name, body, kinds] of SAFE) {
     it(name, () => {
@@ -47,7 +47,7 @@ describe('safe asks', () => {
 });
 
 describe('plain acknowledgements are recorded, not answered', () => {
-  for (const body of ['Thanks!', 'Thank you so much for the update.', 'Noted, thanks.', 'Ok', 'Got it. Thanks and regards', 'Hi Rahat, thank you.', 'dhanyavaad']) {
+  for (const body of ['Thanks!', 'Thank you so much for the update.', 'Noted, thanks.', 'Ok', 'Got it. Thanks and regards', 'Hi Jane, thank you.', 'dhanyavaad']) {
     it(`thanks: ${body}`, () => {
       const r = c(body);
       expect(r.verdict).toBe('record_only');
@@ -147,7 +147,7 @@ describe('owner-only', () => {
 
 describe('html mail', () => {
   it('an HTML-only plain ask is read like text; a quoted block is ignored; a hidden block is dropped', () => {
-    const html = '<html><body><div>Hi Rahat,</div><div>Please share your current CTC and notice period.</div><div>Regards,<br>Priya</div>'
+    const html = '<html><body><div>Hi Jane,</div><div>Please share your current CTC and notice period.</div><div>Regards,<br>Priya</div>'
       + '<blockquote>I can attend an interview any time and send my resume</blockquote></body></html>';
     expect(c(html)).toMatchObject({ verdict: 'safe', kinds: ['ctc_current', 'notice_period'] });
   });

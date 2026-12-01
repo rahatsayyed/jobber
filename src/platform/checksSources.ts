@@ -13,6 +13,7 @@ import { BOARD_PROVIDERS } from '../sources/boards/providers.js';
 import { FLAKY_STREAK } from '../sources/runner.js';
 import { searchStatus } from '../search/index.js';
 import { dbPath } from '../dbPath.js';
+import { userConfigPath } from '../lib/userData.js';
 
 type Db = BetterSqlite3.Database;
 
@@ -70,7 +71,7 @@ function hasTable(db: Db, name: string): boolean {
 }
 
 function enabledTenantVendors(ctx: DoctorContext): { vendors: string[]; error?: string } {
-  const p = join(ctx.root, 'config', 'portals.json');
+  const p = userConfigPath('portals.json', ctx.env, ctx.root, (f) => ctx.fs.exists(f));
   if (!ctx.fs.exists(p)) return { vendors: [] };
   try {
     const cfg = JSON.parse(ctx.fs.read(p)) as { tracked_companies?: Array<{ ats?: unknown; enabled?: unknown }> };
@@ -78,7 +79,7 @@ function enabledTenantVendors(ctx: DoctorContext): { vendors: string[]; error?: 
     for (const c of cfg.tracked_companies ?? []) if (c?.enabled === true && typeof c.ats === 'string' && c.ats !== 'custom') set.add(c.ats);
     return { vendors: [...set] };
   } catch {
-    return { vendors: [], error: 'config/portals.json is not valid JSON' };
+    return { vendors: [], error: 'user-data/portals.json is not valid JSON' };
   }
 }
 
@@ -91,7 +92,7 @@ export function sourcesChecks(deps: SourcesCheckDeps = {}): Check[] {
         const { platforms, errors } = loadRegistry(join(ctx.root, 'config', 'platforms.json'));
         if (errors.length) return fail(`registry invalid: ${errors[0]!.slice(0, 160)}${errors.length > 1 ? ` (+${errors.length - 1} more)` : ''}`, 'fix config/platforms.json');
         const tenants = enabledTenantVendors(ctx);
-        if (tenants.error) return fail(tenants.error, 'fix config/portals.json');
+        if (tenants.error) return fail(tenants.error, 'fix user-data/portals.json');
         const missing = tenants.vendors.filter((v) => !(v in BOARD_PROVIDERS));
         if (missing.length) return fail(`enabled tenant vendor without a provider: ${missing.join(', ')}`, 'set enabled to false or add the provider');
         const problems: string[] = [];

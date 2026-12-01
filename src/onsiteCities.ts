@@ -1,5 +1,5 @@
 // Owner rule for India: on-site AND hybrid roles are acceptable only in the `home_onsite` cities (Pune, Hyderabad, Bangalore and their
-// metro areas, config/target-regions.json). Everywhere else in India the role must be remote. Gulf targets pass either way and a non-India,
+// metro areas, user-data/target-regions.json). Everywhere else in India the role must be remote. Gulf targets pass either way and a non-India,
 // non-Gulf role keeps the existing remote rule (src/vetoes.ts locationDowngrade). Hybrid counts as on-site (it needs presence).
 // Deterministic: it reads only the location string, the `Location:` line, a short first description line, the title and wording in the
 // description. Untrusted text: everything is capped and every pattern is linear.

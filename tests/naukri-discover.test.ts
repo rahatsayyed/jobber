@@ -56,13 +56,11 @@ describe('config', () => {
 describe('shipped searches', () => {
   it('has at most four searches with distinct names and queries, each within the loader limits', () => {
     const s = loadNaukriDiscoveryConfig().searches;
-    expect(s.length).toBeGreaterThanOrEqual(4);
+    expect(s.length).toBeGreaterThanOrEqual(1);
     expect(s.length).toBeLessThanOrEqual(4);
     expect(new Set(s.map((x) => x.name)).size).toBe(s.length);
     expect(new Set(s.map((x) => x.query.toLowerCase())).size).toBe(s.length);
-    expect(s[0].name).toBe('full-stack-react-india');
     expect(s.every((x) => x.limit <= 20)).toBe(true);
-    expect(s.some((x) => /remote/i.test(x.query))).toBe(true);
   });
   it('drops a job another search already saved, by job id', async () => {
     const d = deps();
@@ -247,7 +245,7 @@ describe('naukri_discover MCP tool', () => {
     const name = loadNaukriDiscoveryConfig().searches[0].name;
     const r = JSON.parse(await naukriDiscover({ search: name }, d));
     expect(r).toMatchObject({ status: 'ok', fetched: 2, new: 2, details: 1 });
-    expect(h.gotos[0]).toMatch(/^https:\/\/www\.naukri\.com\/[a-z0-9-]+-jobs-in-india$/);
+    expect(h.gotos[0]).toMatch(/^https:\/\/www\.naukri\.com\/[a-z0-9-]+-jobs-in-[a-z0-9-]+$/);
     expect(isSeen(d.db, 'naukri:101026000001')).toBe(true);
     const row = d.db.prepare('SELECT description FROM jobs WHERE id = ?').get('naukri:101026000001') as { description: string };
     expect(row.description).toBe('Detailed description text');

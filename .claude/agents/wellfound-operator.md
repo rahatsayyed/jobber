@@ -39,7 +39,7 @@ Task result: threads_read N, recorded N, replied `[{person_id, platform}]`, esca
 
 ## Task: discover
 
-You find new jobs. The task gives you a `quota` (maximum job pages the tool may open to read descriptions) and names the searches it may run (config/wellfound-discovery.json). You never choose a query or a URL.
+You find new jobs. The task gives you a `quota` (maximum job pages the tool may open to read descriptions) and names the searches it may run (user-data/wellfound-discovery.json). You never choose a query or a URL.
 
 1. Call `mcp__wellfound__wellfound_open({url: "https://wellfound.com/"})` once, so the session exists. A `login_required` or `blocked` state stops the task and is reported.
 2. For each named search, in the order given, call `mcp__wellfound__wellfound_discover({search: <name>, detail_quota: <remaining quota>})`. The tool builds the URL, reads the result cards, reads at most `detail_quota` job pages (promoted jobs first) for the full description and the company, screens everything, and SAVES the new jobs itself in code. You record nothing and never call a save tool.

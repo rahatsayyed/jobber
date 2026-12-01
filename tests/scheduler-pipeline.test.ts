@@ -257,7 +257,7 @@ describe('prompt', () => {
     try {
       const env = { JOBAPPLIER_USER_DATA: d } as NodeJS.ProcessEnv;
       const dflt = northStarPromptLine(env, d); // no profile.json
-      expect(dflt).toMatch(/^North Star: archetypes=.*\(from config\/role-families\.json, all primary\)/);
+      expect(dflt).toMatch(/^North Star: archetypes=.*\(from user-data\/role-families\.json, all primary\)/);
       writeFileSync(join(d, 'profile.json'), '{ not json');
       expect(northStarPromptLine(env, d)).toBe(dflt);
       writeFileSync(join(d, 'profile.json'), JSON.stringify({ north_star: { archetypes: 'bad' } }));
@@ -474,13 +474,16 @@ describe('preferences and target regions from files', () => {
       expect(seen).toMatchObject({ role: 'qa lead', location: 'spain' });
     } finally { rmSync(d, { recursive: true, force: true }); }
   });
-  it('target regions come from config/target-regions.json, with no hidden default list', () => {
+  it('target regions come from user-data/target-regions.json, with no hidden default list', () => {
     const d = tmp();
     try {
       expect(targetRegionsLine(d)).toContain('missing or invalid');
-      mkdirSync(join(d, 'config'));
-      writeFileSync(join(d, 'config', 'target-regions.json'), JSON.stringify({ home: ['Peru'], targets: ['Lima'], remote: true, remote_anywhere: false }));
-      expect(targetRegionsLine(d)).toBe('Target regions: home=Peru; targets=Lima; remote OK=true; remote anywhere=false');
+      mkdirSync(join(d, 'user-data'));
+      writeFileSync(join(d, 'user-data', 'target-regions.json'), JSON.stringify({ home: ['Peru'], targets: ['Lima'], remote: true, remote_anywhere: false }));
+      vi.stubEnv('JOBAPPLIER_USER_DATA', join(d, 'user-data'));
+      try {
+        expect(targetRegionsLine(d)).toBe('Target regions: home=Peru; targets=Lima; remote OK=true; remote anywhere=false');
+      } finally { vi.unstubAllEnvs(); }
     } finally { rmSync(d, { recursive: true, force: true }); }
   });
 });

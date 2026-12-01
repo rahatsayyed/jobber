@@ -9,7 +9,7 @@ import { validateProfile } from '../src/setup/profile.js';
 
 const example = JSON.parse(readFileSync(new URL('../user-data.example/profile.json', import.meta.url), 'utf8'));
 // the shipped file parsed directly: loadRoleGateConfig() would already apply the profile archetypes of the test user-data folder
-const base = parseRoleGateConfig(JSON.parse(readFileSync(new URL('../config/role-families.json', import.meta.url), 'utf8')));
+const base = parseRoleGateConfig(JSON.parse(readFileSync(new URL('../user-data/role-families.json', import.meta.url), 'utf8')));
 const arch = (over: Record<string, unknown> = {}) => ({ name: 'Platform engineer', fit: 'primary', title_patterns: ['platform engineer'], ...over });
 const ns = (over: Record<string, unknown> = {}) => ({ archetypes: [arch()], ...over });
 

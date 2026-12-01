@@ -19,7 +19,7 @@ import { TUNING_DEFAULTS } from '../src/outreach/tuning.js';
 import { DEFAULT_STYLE_CONFIG } from '../src/safety/styleGate.js';
 import { LIVE_ENV, MSG, NOW, URL_, profileHtml, refOf, world, type World } from './helpers/bcWorld.js';
 
-const NAME = 'Rahat-Sayyed-Resume.pdf';
+const NAME = 'Jane-Doe-Resume.pdf';
 const TEXT = 'Thanks for reaching out, Jane. My resume is attached. Happy to answer any questions about my work.';
 const roots: string[] = [];
 const worlds: World[] = [];
@@ -56,7 +56,7 @@ function mk(o: { env?: Record<string, string>; html?: string; approve?: boolean;
   const r = repoRoot({ pdf: o.resumePdf });
   const w = world({
     html: o.html ?? profileHtml({ status: 'connected', dialog: overlay() }), env: o.env ?? LIVE_ENV,
-    attach: { root: r.root, resumeName: () => 'Rahat Sayyed' },
+    attach: { root: r.root, resumeName: () => 'Jane Doe' },
   });
   worlds.push(w);
   const person = (w.db.prepare('SELECT id FROM people').get() as { id: number }).id;
@@ -82,7 +82,7 @@ const reply = (s: Setup, extra: Record<string, unknown> = {}) => s.w.arm({ kind:
 
 describe('attachmentFileName', () => {
   it('builds a generic ASCII name from resume.json name', () => {
-    expect(attachmentFileName('Rahat Sayyed')).toBe(NAME);
+    expect(attachmentFileName('Jane Doe')).toBe(NAME);
     expect(attachmentFileName('Zoë  O\'Brien-Smith')).toBe('Zoe-O-Brien-Smith-Resume.pdf');
     expect(attachmentFileName('  ')).toBe('Resume.pdf');
     expect(attachmentFileName(null)).toBe('Resume.pdf');
@@ -110,7 +110,7 @@ describe('resolveJobResume (code resolves the file)', () => {
   it('resolves the tailored resume of the latest job tied to the person', async () => {
     const r = repoRoot();
     const { d, person } = db(r.root, path.relative(r.root, r.pdf));
-    const res = await resolveJobResume(d.db, person, { root: r.root, resumeName: () => 'Rahat Sayyed' });
+    const res = await resolveJobResume(d.db, person, { root: r.root, resumeName: () => 'Jane Doe' });
     expect(res).toMatchObject({ ok: true, attachment: { name: NAME, bytes: 64, rendered: false } });
   });
 
@@ -127,7 +127,7 @@ describe('resolveJobResume (code resolves the file)', () => {
     const { d, person } = db(r.root, path.relative(r.root, r.pdf));
     const calls: string[] = [];
     const res = await resolveJobResume(d.db, person, {
-      root: r.root, resumeName: () => 'Rahat Sayyed',
+      root: r.root, resumeName: () => 'Jane Doe',
       render: async (h, p) => { calls.push(`${path.relative(r.root, h)} -> ${path.relative(r.root, p)}`); writeFileSync(p, Buffer.alloc(10, 2)); },
     });
     expect(calls).toEqual(['renderer/automation/job1/resume.html -> renderer/automation/job1/resume.pdf']);

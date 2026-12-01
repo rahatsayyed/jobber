@@ -14,4 +14,18 @@ Run `npm run user-data -- init` to copy these templates into `user-data/`, then 
 | `account.json` | Your LinkedIn plan: `free`, `premium` or `unknown` (the default). Optional: a missing or invalid file means `unknown`. |
 | `reply-facts.json` | Plain facts (CTC, notice period, location, relocation, availability, work authorization) the agent may use to answer simple email replies when `EMAIL_AUTO_REPLY=true`. Nothing is answered while `confirmed` is false. See `docs/email-auto-reply.md`. |
 
+Preference config (what to hunt for and where). Each file is read from `user-data/` when it exists and from the neutral template in this folder otherwise (`userConfigPath` in `src/lib/userData.ts`):
+
+| File | Purpose |
+| --- | --- |
+| `linkedin-discovery.json` | Named LinkedIn job and hiring-post searches (`jobs[]`, `posts[]`). |
+| `naukri-discovery.json` | Named Naukri searches (at most four). |
+| `wellfound-discovery.json` | Named Wellfound searches; planned only once the Wellfound login exists. |
+| `target-regions.json` | Your home region, target regions, on-site cities, `remote` and `remote_anywhere`. |
+| `role-families.json` | The role gate: allowed and borderline title families, deny words, pay-model phrases. |
+| `portals.json` | Company boards to scan, aggregator switches, and the title and location filters. |
+| `portals-seed.json` | Candidate company names for `npm run portals:discover -- --seed`. |
+
+`profile.json` also takes optional `hunt_role` and `hunt_location` (the role and location sent to the API job sources).
+
 The setup skill (plan 7B) asks for your resume and a few questions and writes these files for you.

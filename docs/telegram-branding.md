@@ -12,13 +12,13 @@ Jobber
 ## /setabouttext (max 120 characters)
 
 ```setabouttext
-Jobber: autonomous job-hunting agent, built by Rahat. https://github.com/rahatsayyed/jobber
+Jobber: autonomous job-hunting agent, built by Jane. https://github.com/<owner>/jobber
 ```
 
 ## /setdescription (max 512 characters, shown on the empty chat screen before Start)
 
 ```setdescription
-Jobber finds roles, tailors resumes and handles outreach within strict limits. Built by Rahat. Source: https://github.com/rahatsayyed/jobber
+Jobber finds roles, tailors resumes and handles outreach within strict limits. Built by Jane. Source: https://github.com/<owner>/jobber
 ```
 
 ## /setcommands

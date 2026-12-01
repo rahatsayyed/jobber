@@ -2,9 +2,9 @@
 // from the owner's portals.json entry, or a `custom` entry's own url), never from a model-supplied string.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { userConfigPath } from '../lib/userData.js';
 
-export const DEFAULT_PORTALS_PATH = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), 'config', 'portals.json');
+export const DEFAULT_PORTALS_PATH = userConfigPath('portals.json');
 
 export interface TaskRow { id: number; platform: string; company: string | null; reason: string; state: string; url?: string | null; request_id?: number | null }
 export interface TaskTarget { url: string; hosts: string[]; platform: string; company: string }

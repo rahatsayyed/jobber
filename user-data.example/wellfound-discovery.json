@@ -1,0 +1,10 @@
+{
+  "searches": [
+    {
+      "name": "software-engineer-remote",
+      "role": "software-engineer",
+      "remote": true,
+      "limit": 20
+    }
+  ]
+}

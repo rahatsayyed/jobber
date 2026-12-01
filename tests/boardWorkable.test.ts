@@ -98,6 +98,6 @@ describe('fetchWorkable', () => {
     }));
     const r = loadPortals(f);
     expect(r.config?.tracked_companies.map((c) => c.slug)).toEqual(['acme']);
-    expect(r.warnings).toEqual(['config/portals.json: tracked_companies[1] (Dots) skipped: invalid slug (letters, digits, "_" and "-")']);
+    expect(r.warnings).toEqual(['user-data/portals.json: tracked_companies[1] (Dots) skipped: invalid slug (letters, digits, "_" and "-")']);
   });
 });

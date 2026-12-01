@@ -4,6 +4,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { htmlToPlain, isValidSlug, loadPortals, locationAllowed, safeVendorUrl, titlePasses } from '../src/sources/boards/filters.js';
 
+const PREFS_PORTALS = 'tests/fixtures/prefs/portals.json';
+const PREFS_REGIONS = 'tests/fixtures/prefs/target-regions.json';
+
 const tf = { positive: ['frontend', 'react', 'sde', 'word:java', 'stem:typescript', 'node + backend'], negative: ['manager', 'ai'] };
 
 describe('titlePasses', () => {
@@ -43,7 +46,7 @@ describe('title keyword word forms', () => {
 });
 
 describe('shipped title filter on real board titles', () => {
-  const tfs = loadPortals().config!.title_filter;
+  const tfs = loadPortals(PREFS_PORTALS).config!.title_filter;
   // Real GitLab and probe titles that the old substring negatives wrongly dropped (must be kept).
   it.each([
     'Senior Fullstack Engineer, Marketing',
@@ -104,7 +107,7 @@ describe('locationAllowed', () => {
   ])('%j remote=%s -> %s', (locs, remote, ok) => { expect(locationAllowed(locs, remote, lf)).toBe(ok); });
   it('the shipped location filter rejects the live GitLab leaks', () => {
     // remote_anywhere (shipped true) is switched off here: this pins the plan 4 rule; remoteAnywhere.test.ts covers the shipped option.
-    const shipped = { ...loadPortals().config!.location_filter, remote_anywhere: false };
+    const shipped = { ...loadPortals(PREFS_PORTALS).config!.location_filter, remote_anywhere: false };
     for (const l of ['Remote, US', 'Remote, Sweden', 'Remote, Israel', 'Remote - Worldwide (excl. India)', 'Remote, Canada; Remote, United States']) {
       expect(locationAllowed([l], true, shipped)).toBe(false);
     }
@@ -165,13 +168,13 @@ describe('loadPortals', () => {
     const f = path.join(dir, 'ok.json');
     writeFileSync(f, JSON.stringify({ tracked_companies: [{ name: 'A', ats: 'greenhouse', slug: 'a', enabled: true }, { name: 'B', ats: 'notavendor', slug: 'b', enabled: true }], title_filter: { positive: ['react'], negative: [] }, location_filter: { allow: ['india'], global: [] } }));
     expect(loadPortals(f).config!.tracked_companies).toEqual([{ name: 'A', ats: 'greenhouse', slug: 'a', enabled: true }]);
-    expect(loadPortals(f).warnings).toEqual(['config/portals.json: tracked_companies[1] (B) skipped: unknown ats "notavendor"']);
+    expect(loadPortals(f).warnings).toEqual(['user-data/portals.json: tracked_companies[1] (B) skipped: unknown ats "notavendor"']);
   });
   it('reports each dropped invalid slug as a warning', () => {
     const f = path.join(dir, 'warn.json');
     writeFileSync(f, JSON.stringify({ ...VALID, tracked_companies: [{ name: 'X', ats: 'lever', slug: '..', enabled: true }, { name: 'Y', ats: 'lever', slug: 'y', enabled: true }] }));
     const r = loadPortals(f);
-    expect(r.warnings).toEqual(['config/portals.json: tracked_companies[0] (X) skipped: invalid slug']);
+    expect(r.warnings).toEqual(['user-data/portals.json: tracked_companies[0] (X) skipped: invalid slug']);
     expect(r.config!.tracked_companies.map((c) => c.slug)).toEqual(['y']);
   });
   it('a run of unmatched "<" is linear', () => {
@@ -193,7 +196,7 @@ describe('loadPortals', () => {
     expect(loadPortals(f).config!.location_filter.global).toEqual(['remote', 'anywhere', 'worldwide', 'global']);
   });
   it('the shipped config parses', () => {
-    expect(loadPortals().config!.tracked_companies.length).toBeGreaterThan(0);
+    expect(loadPortals(PREFS_PORTALS).config!.tracked_companies.length).toBeGreaterThan(0);
   });
 });
 

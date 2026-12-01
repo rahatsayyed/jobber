@@ -1307,7 +1307,7 @@ export function listUnscoredJobs(
   const now = opts.now ?? new Date();
   applyPipelineSkips(db, planPipelineWork(db, { now, failLimit: MATCH_FAIL_LIMIT, matchThreshold: opts.matchThreshold }).skips);
   const windowStart = sqlTime(new Date(now.getTime() - PIPELINE_WINDOW_HOURS * 3600_000));
-  // ROLE GATE (src/roleGate.ts, config/role-families.json): a job whose title is not a target role is marked role_mismatch and excluded here,
+  // ROLE GATE (src/roleGate.ts, user-data/role-families.json): a job whose title is not a target role is marked role_mismatch and excluded here,
   // before any matcher call. Opt-in per caller (the db MCP tool passes the config). Manual requests are NOT exempt (Safety rule 18: vetoes apply, even forced).
   if (opts.roleGate) sweepRoleGate(db, { cfg: opts.roleGate, windowStart, matchThreshold: opts.matchThreshold });
   const liBonus = (r: Record<string, string | number | null>): number => linkedinSignalBonus(r.li_connections as number | null, r.li_hiring_team as string | null);

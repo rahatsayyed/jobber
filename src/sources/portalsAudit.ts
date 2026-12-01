@@ -1,11 +1,12 @@
-// validate-portals style audit (idea from career-ops audit-portals). No network, no database: reads config/portals.json,
-// config/platforms.json (and optionally config/portals-seed.json) and reports invalid or dead entries.
+// validate-portals style audit (idea from career-ops audit-portals). No network, no database: reads user-data/portals.json,
+// config/platforms.json (and optionally user-data/portals-seed.json) and reports invalid or dead entries.
 // errors = the runtime would skip or misread it; warnings = probably a mistake or a dead entry.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AGGREGATOR_ATS, COMPANY_ATS, extraConfigProblem, slugProblem } from './boards/filters.js';
 import { loadRegistry } from './registry.js';
+import { userConfigPath } from '../lib/userData.js';
 
 export interface AuditFinding { level: 'error' | 'warning'; where: string; message: string }
 export interface AuditResult { findings: AuditFinding[]; errors: number; warnings: number }
@@ -43,9 +44,9 @@ export function auditPortals(p: AuditPaths = {}): AuditResult {
   const f: AuditFinding[] = [];
   const err = (where: string, message: string) => f.push({ level: 'error', where, message });
   const warn = (where: string, message: string) => f.push({ level: 'warning', where, message });
-  const portalsFile = p.portals ?? path.join(repoRoot, 'config', 'portals.json');
+  const portalsFile = p.portals ?? userConfigPath('portals.json');
   const platformsFile = p.platforms ?? path.join(repoRoot, 'config', 'platforms.json');
-  const seedFile = p.seed ?? path.join(repoRoot, 'config', 'portals-seed.json');
+  const seedFile = p.seed ?? userConfigPath('portals-seed.json');
   const sourcesDir = p.sourcesDir ?? here;
 
   // ---- portals.json ----

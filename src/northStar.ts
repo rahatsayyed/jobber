@@ -2,7 +2,7 @@
 // The owner's North Star: the target role archetypes and the criteria the match rubric scores against. career-ops reads these from the
 // user's profile file (modes/_profile.md "Your Target Roles", config/profile.yml culture_screen and dealbreakers); ours is the optional
 // `north_star` section of user-data/profile.json. ONE source of truth: the deterministic ROLE GATE (src/roleGate.ts) builds its allowed
-// families from these archetypes when the section is present, and from config/role-families.json otherwise. The model sees the same
+// families from these archetypes when the section is present, and from user-data/role-families.json otherwise. The model sees the same
 // list through the `North Star:` line (northStarLine). This module is pure (no node imports: src/setup/profile.ts validates with it);
 // the file loader is src/northStarLoad.ts. Nothing here invents a value: a missing section, a missing comp or an empty
 // list is "unknown" and the matcher is told so.
@@ -20,7 +20,7 @@ export interface Archetype {
   title_patterns: string[];
   /** A title that also matches one of these is NOT this archetype (e.g. "react native" is not "react"). */
   title_not?: string[];
-  /** Role gate: a title in this archetype passes to the matcher only when the title or the posting shows a javascript, react or full-stack signal (config/role-families.json signal_patterns). */
+  /** Role gate: a title in this archetype passes to the matcher only when the title or the posting shows a javascript, react or full-stack signal (user-data/role-families.json signal_patterns). */
   requires_signal?: boolean;
   /** Words in a posting that signal this archetype (read by the model, not by the gate). */
   signals?: string[];
@@ -98,7 +98,7 @@ export function parseNorthStar(v: unknown): NorthStar {
 
 /**
  * The role gate's allowed families, built from the archetypes: primary and secondary pass; adjacent is borderline (the matcher scores
- * it strictly). The deny list, pay-model phrases and the backend signal stay in config/role-families.json: those are gate rules, not targets.
+ * it strictly). The deny list, pay-model phrases and the backend signal stay in user-data/role-families.json: those are gate rules, not targets.
  */
 export function applyArchetypes(base: RoleGateConfig, ns: NorthStar | null): RoleGateConfig {
   if (!ns) return base;
@@ -124,7 +124,7 @@ const list = (xs: string[], max = 12) => (xs.length ? xs.slice(0, max).map(clean
 export function northStarLine(ns: NorthStar | null, gate: RoleGateConfig): string {
   if (!ns) {
     const names = gate.allow.map((f) => f.family);
-    return `North Star: archetypes=${list(names)} (from config/role-families.json, all primary); require=none; deprioritize_if_absent=false; dealbreakers=none; comp=unknown`;
+    return `North Star: archetypes=${list(names)} (from user-data/role-families.json, all primary); require=none; deprioritize_if_absent=false; dealbreakers=none; comp=unknown`;
   }
   const arch = ns.archetypes.map((a) => `${clean(a.name)} (${a.fit}${a.level ? `, level ${clean(a.level)}` : ''}${a.signals?.length ? `, signals ${a.signals.slice(0, 8).map(clean).join('/')}` : ''})`);
   const c = ns.comp;

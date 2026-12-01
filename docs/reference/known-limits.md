@@ -53,7 +53,7 @@
   automatically; see "Operations". The Wellfound apply confirmation is unverified. The generic ATS applier runs with
   `APPLY_SUBMIT_MODE=hold` (the shipped value), so it stops at the review step and reports `held` until the owner sets
   `submit`.
-- Job supply: only 4 company boards are enabled in `config/portals.json` (GitLab, Razorpay, Meesho, Linear); add more under
+- Job supply: only 4 company boards are enabled in `user-data/portals.json` (GitLab, Razorpay, Meesho, Linear); add more under
   `tracked_companies` and check each slug with `npx tsx scripts/check-portal.ts`. The imported feeds in
   `config/platforms.json` ship disabled until the owner has read each feed's terms of use.
 - Email follow-ups run in legacy mode by default (`FOLLOWUPS_AUTONOMOUS=false`, the shipped value), so each follow-up needs Telegram approval in

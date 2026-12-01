@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { loadPortals, titlePasses } from '../src/sources/boards/filters.js';
 
-const { config } = loadPortals();
+const PREFS_PORTALS = 'tests/fixtures/prefs/portals.json';
+const PREFS_REGIONS = 'tests/fixtures/prefs/target-regions.json';
+
+const { config } = loadPortals(PREFS_PORTALS);
 const f = config!.title_filter;
 
-describe('config/portals.json title_filter, real board titles', () => {
+describe('portals title_filter (prefs fixture), real board titles', () => {
   it.each([
     'Senior Software Engineer, Frontend',
     'Full Stack Engineer',

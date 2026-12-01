@@ -1,5 +1,5 @@
-// Zero-LLM discovery from public ATS job boards listed in config/portals.json.
-// Boards use ONLY the filters in config/portals.json; the role/location passed to fetchAllJobs / list_new_jobs do NOT apply here.
+// Zero-LLM discovery from public ATS job boards listed in user-data/portals.json.
+// Boards use ONLY the filters in user-data/portals.json; the role/location passed to fetchAllJobs / list_new_jobs do NOT apply here.
 // This module never opens the database (src/mcp/job-fetch.ts does the db-side dedupe).
 import type { Job } from '../../db.js';
 import { companyKey, titleIdentityKey } from '../../reposts.js';
@@ -72,7 +72,7 @@ async function runBoards(opts: FetchBoardsOptions): Promise<BoardsResult> {
   droppedDuplicates = undefined;
   const { config, error, warnings } = loadPortals(opts.configPath);
   if (error) return { jobs: [], errors: [error], stats: [] };
-  if (!config) { lastNote = 'config/portals.json not found'; return { jobs: [], errors: [], stats: [] }; }
+  if (!config) { lastNote = 'user-data/portals.json not found'; return { jobs: [], errors: [], stats: [] }; }
   const companies = config.tracked_companies.filter((c) => c.enabled);
   const max = opts.maxPerCompany ?? DEFAULT_MAX_PER_COMPANY;
   const boardTimeout = opts.boardTimeoutMs ?? DEFAULT_BOARD_TIMEOUT_MS;

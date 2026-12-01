@@ -38,7 +38,7 @@ const OFFENV: NodeJS.ProcessEnv = { APPLY_LINKEDIN_EASY: 'false' };
 async function setup(env: NodeJS.ProcessEnv = OFFENV) {
   h = await makeHarness({
     env,
-    manualApply: { write: (fn) => fn(h!.data), resumeName: () => 'Rahat Sayyed', root },
+    manualApply: { write: (fn) => fn(h!.data), resumeName: () => 'Jane Doe', root },
   });
   const { cookie } = await h.login();
   const s = JSON.parse((await h.call('GET', '/api/session', { headers: { cookie } })).body) as { csrf: string };
@@ -109,7 +109,7 @@ describe('manual-apply API: list and counts', () => {
     expect(r).toMatchObject({ count: 2, easyApplyOff: 2, easyApplyEnabled: false });
     expect(r.items[0]).toMatchObject({
       id: q, job_id: '1', title: 'Dev 1', company: 'Acme 1', platform: 'linkedin', reason: 'easy_apply_off', reason_label: 'Easy Apply is off',
-      open_url: 'https://www.linkedin.com/jobs/view/1/', resume_pdf: 'Rahat-Sayyed-Resume.pdf', resume_download: `/api/manual-apply/${q}/resume`,
+      open_url: 'https://www.linkedin.com/jobs/view/1/', resume_pdf: 'Jane-Doe-Resume.pdf', resume_download: `/api/manual-apply/${q}/resume`,
     });
     expect(r.items[1]).toMatchObject({ id: q2, resume_pdf: null, resume_download: null });
     expect(JSON.stringify(r)).not.toContain(root);
@@ -194,7 +194,7 @@ describe('manual-apply resume download', () => {
     const r = await s.get(`/api/manual-apply/${q}/resume`);
     expect(r.status).toBe(200);
     expect(r.headers['content-type']).toBe('application/pdf');
-    expect(r.headers['content-disposition']).toBe('attachment; filename="Rahat-Sayyed-Resume.pdf"');
+    expect(r.headers['content-disposition']).toBe('attachment; filename="Jane-Doe-Resume.pdf"');
     expect(r.headers['content-length']).toBe(String(Buffer.byteLength('%PDF-1.4 hello')));
     expect(r.headers['x-content-type-options']).toBe('nosniff');
     expect(r.body).toBe('%PDF-1.4 hello');

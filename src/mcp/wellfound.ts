@@ -748,7 +748,7 @@ async function loadPage(url: string, deps: WellfoundDeps): Promise<string | null
 }
 
 /**
- * Typed discovery: runs ONE named search from config/wellfound-discovery.json on the open session and persists the
+ * Typed discovery: runs ONE named search from the wellfound discovery config (wellfound-discovery.json) on the open session and persists the
  * new jobs in code. Page text never reaches the result (counts and job ids only). Needs wellfound_open first.
  */
 export function wellfoundDiscover(
@@ -1107,7 +1107,7 @@ server.registerTool(
   'wellfound_discover',
   {
     description:
-      'Runs ONE named job search from config/wellfound-discovery.json on the open session and saves new jobs in code (source wellfound). ' +
+      'Runs ONE named job search from the wellfound discovery config (wellfound-discovery.json) on the open session and saves new jobs in code (source wellfound). ' +
       'You supply only the search name; the URL is built in code. Each new job page is read for the full description and the company (promoted first), at most detail_quota pages ' +
       '(max 10). Needs wellfound_open first. Returns {status: ok|dry_run|halted|failed, code, fetched, new, skipped, seen, details, company_missing, job_ids}; never page text.',
     inputSchema: { search: z.string().max(49), detail_quota: z.number().int().min(0).max(10).optional() },

@@ -4,6 +4,9 @@ import { DEFAULT_TARGET_REGIONS, GULF_TERMS, mentionedTargetRegion, targetRegion
 import { findRestriction } from '../src/remotePolicy.js';
 import { loadPortals, locationAllowed } from '../src/sources/boards/filters.js';
 
+const PREFS_PORTALS = 'tests/fixtures/prefs/portals.json';
+const PREFS_REGIONS = 'tests/fixtures/prefs/target-regions.json';
+
 const regions = DEFAULT_TARGET_REGIONS;
 const verdict = (job: { title: string; description: string; location?: string }) =>
   applyVetoes({ job_id: 'a', score: 80, location_verdict: 'FAIL' }, job, [], { targetRegions: regions });
@@ -54,7 +57,7 @@ describe('terms: new cities and Arabic script', () => {
     for (const a of ['دبي', 'أبوظبي', 'الرياض', 'الدوحة', 'مسقط', 'الكويت', 'المنامة']) expect(mentionedTargetRegion(`المكتب في ${a}`, GULF_TERMS)).toBe(a);
   });
   it('every GULF_TERMS entry passes the portals.json allow list (kept in step)', () => {
-    const lf = loadPortals().config!.location_filter;
+    const lf = loadPortals(PREFS_PORTALS).config!.location_filter;
     for (const t of GULF_TERMS) expect(locationAllowed([t], false, lf)).toBe(true);
   });
 });

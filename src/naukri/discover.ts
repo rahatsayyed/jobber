@@ -1,4 +1,4 @@
-// Typed Naukri discovery: one NAMED search from config/naukri-discovery.json. The model supplies only
+// Typed Naukri discovery: one NAMED search from user-data/naukri-discovery.json. The model supplies only
 // the name; the URL is built in code. New jobs are persisted in code (source `naukri`, ids
 // `naukri:<id>` exactly as the script provider writes them, so the two dedupe against each other).
 // Flow: halt, page read, classifier screen of the card text, dry run, then optional detail pages
@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type BetterSqlite3 from 'better-sqlite3';
 import { z } from 'zod';
+import { userConfigPath } from '../lib/userData.js';
 import { isSeen, saveJob, type Job } from '../db.js';
 import { haltReason } from '../outreach/limits.js';
 import { isDryRun, recordDryRun } from '../safety/dryRun.js';
@@ -31,7 +32,7 @@ export type NaukriSearchDef = z.infer<typeof searchDef>;
 export type NaukriDiscoveryConfig = z.infer<typeof configSchema>;
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-export const NAUKRI_DISCOVERY_CONFIG_PATH = path.join(projectRoot, 'config', 'naukri-discovery.json');
+export const NAUKRI_DISCOVERY_CONFIG_PATH = userConfigPath('naukri-discovery.json');
 
 /** Parse and validate; a missing or invalid file yields no searches (the tool then reports unknown_search). */
 export function loadNaukriDiscoveryConfig(file: string = NAUKRI_DISCOVERY_CONFIG_PATH): NaukriDiscoveryConfig {

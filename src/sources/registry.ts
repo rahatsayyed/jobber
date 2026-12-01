@@ -1,5 +1,5 @@
 // Platform registry: one list of every job source (config/platforms.json). Tenants and company entries stay in
-// config/portals.json; `enabled` for a tenant board is still decided per company there (exactly `true`).
+// user-data/portals.json; `enabled` for a tenant board is still decided per company there (exactly `true`).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -83,7 +83,7 @@ describe('fixtures validate', () => {
     expect(check('linkedin-discovery', DISCOVERY).ok).toBe(true);
   });
   it('the shipped config files validate too', () => {
-    for (const [id, rel] of [['portals', 'config/portals.json'], ['target-regions', 'config/target-regions.json'], ['deal-breakers', 'config/deal-breakers.json'], ['replies', 'config/replies.json'], ['linkedin-discovery', 'config/linkedin-discovery.json']]) {
+    for (const [id, rel] of [['portals', 'user-data/portals.json'], ['target-regions', 'user-data/target-regions.json'], ['deal-breakers', 'config/deal-breakers.json'], ['replies', 'config/replies.json'], ['linkedin-discovery', 'user-data/linkedin-discovery.json']]) {
       const r = check(id, readFileSync(join(__dirname, '..', rel), 'utf8'));
       expect(r.errors, id).toEqual([]);
     }

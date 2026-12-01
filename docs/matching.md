@@ -2,7 +2,7 @@
 
 Audience: owner
 Last verified against: 2c0a3aa
-Source files: src/matchRubric.ts, src/score.ts, src/northStar.ts, src/northStarLoad.ts, src/roleGate.ts, config/role-families.json, .claude/skills/match-jobs/SKILL.md, .claude/agents/matcher.md, scripts/rematch-gate.ts, user-data.example/profile.json
+Source files: src/matchRubric.ts, src/score.ts, src/northStar.ts, src/northStarLoad.ts, src/roleGate.ts, user-data/role-families.json, .claude/skills/match-jobs/SKILL.md, .claude/agents/matcher.md, scripts/rematch-gate.ts, user-data.example/profile.json
 
 This page explains how Jobber decides which jobs move ahead. The scoring flow is the one from the open source project career-ops, copied as closely as our setup allows. Only the jobs that score well enough get a tailored resume, a contact search, outreach and an application.
 
@@ -51,7 +51,7 @@ career-ops reads your target roles from your profile file. Jobber reads them fro
 - `dealbreakers`: hard "never" rules. A match needs a posting sentence that states the fact; a missing fact never breaks a rule.
 - `comp`: `currency`, `target_range`, `minimum`. Empty strings mean unknown, and the model treats them as unknown. The shipped example leaves them empty on purpose.
 
-One list drives both the code and the model. The code role gate (`config/role-families.json` plus these archetypes) is a cheap title check that runs before any model call. It is stricter than career-ops (career-ops has no code gate, only a model judgment) and it saves model cost: a title like "Code Reviewer" or "AI Tutor" never reaches the model. When `north_star` is present, its archetypes replace the allowed families of the gate; the deny words, pay-model phrases and the backend signal stay in `config/role-families.json`. When it is missing, the families in that file are the archetypes. The matcher is meant to receive the same list as a `North Star:` line (`northStarLine` in `src/northStar.ts`); until the wake prompt appends that line, the `match-jobs` skill falls back to built-in default archetypes that equal the shipped families, so your own archetypes change the code gate first and the model prompt once the line is wired in.
+One list drives both the code and the model. The code role gate (`user-data/role-families.json` plus these archetypes) is a cheap title check that runs before any model call. It is stricter than career-ops (career-ops has no code gate, only a model judgment) and it saves model cost: a title like "Code Reviewer" or "AI Tutor" never reaches the model. When `north_star` is present, its archetypes replace the allowed families of the gate; the deny words, pay-model phrases and the backend signal stay in `user-data/role-families.json`. When it is missing, the families in that file are the archetypes. The matcher is meant to receive the same list as a `North Star:` line (`northStarLine` in `src/northStar.ts`); until the wake prompt appends that line, the `match-jobs` skill falls back to built-in default archetypes that equal the shipped families, so your own archetypes change the code gate first and the model prompt once the line is wired in.
 
 ## Older scores
 

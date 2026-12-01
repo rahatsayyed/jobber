@@ -1,9 +1,9 @@
-// Target regions for the location gate (config/target-regions.json). The match-jobs skill judges location with the regions the caller passes;
+// Target regions for the location gate (user-data/target-regions.json). The match-jobs skill judges location with the regions the caller passes;
 // this module is the deterministic backstop used by applyVetoes: a matcher FAIL for a posting that names a target region becomes a visible FLAG,
 // never a silent pass and never an exclusion on location grounds alone. Missing file = the built-in defaults; an invalid file = null (callers flag it).
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { userConfigPath } from './lib/userData.js';
 
 export interface TargetRegions {
   /** Regions where the candidate lives (on-site there passes): India. */
@@ -37,7 +37,7 @@ export const GULF_TERMS = [
 export const BROAD_TERMS = ['GCC', 'Middle East', 'MENA'];
 export const DEFAULT_TARGET_REGIONS: TargetRegions = { home: ['India'], targets: GULF_TERMS, remote: true, remote_anywhere: false, home_onsite: DEFAULT_HOME_ONSITE };
 
-const defaultPath = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), 'config', 'target-regions.json');
+const defaultPath = userConfigPath('target-regions.json');
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const terms = (v: unknown): string[] | null =>
   Array.isArray(v) && v.every((x) => typeof x === 'string' && x.trim() && x.length <= 60) && v.length <= 100 ? (v as string[]).map((x) => x.trim()) : null;

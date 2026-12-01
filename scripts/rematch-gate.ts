@@ -1,4 +1,4 @@
-// One-off, idempotent migration (owner runs it; never a wake): re-runs the ROLE GATE (config/role-families.json) and, for rows that carry
+// One-off, idempotent migration (owner runs it; never a wake): re-runs the ROLE GATE (user-data/role-families.json) and, for rows that carry
 // the old five-key rubric (rubric_v2) the per-dimension minimums, and for rows saved with the career-ops rubric (career_ops_v1) the cutoff
 // (stored score below MATCH_THRESHOLD, default 4.0 of 5), on jobs that are scored and have a QUEUED outreach row that has not gone out.
 // Rows that fail are parked: outreach_queue.status = 'skipped' and the job gets excluded_reason ('role: <word>', 'dim_min:<dim>' or 'below_cutoff:<score>') and

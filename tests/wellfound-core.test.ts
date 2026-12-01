@@ -107,10 +107,9 @@ describe('inbox parsing', () => {
 });
 
 describe('discovery config and cards', () => {
-  it('ships valid searches: the first is remote India full stack / React (it kept returning the same 20 jobs, so three more broaden it)', () => {
+  it('ships valid searches (user-data, else the example) with unique names and a limit within the cap', () => {
     const c = loadWellfoundDiscoveryConfig();
     expect(c.searches.length).toBeGreaterThanOrEqual(1);
-    expect(c.searches[0]).toMatchObject({ name: 'full-stack-react-india-remote', role: 'full-stack-engineer', location: 'india', remote: true });
     expect(new Set(c.searches.map((s) => s.name)).size).toBe(c.searches.length); // unique names
     for (const s of c.searches) expect(s.limit).toBeLessThanOrEqual(40);
   });
@@ -348,7 +347,7 @@ describe('registry', () => {
   });
 
   it('the interim custom portals entry is gone and no source other than gen:* is a custom site for wellfound', () => {
-    const portals = JSON.parse(require('node:fs').readFileSync('config/portals.json', 'utf8')) as { tracked_companies: Array<{ name?: string; ats?: string }> };
+    const portals = JSON.parse(require('node:fs').readFileSync('user-data/portals.json', 'utf8')) as { tracked_companies: Array<{ name?: string; ats?: string }> };
     expect(portals.tracked_companies.some((c) => c.name === 'Wellfound' || (c.ats === 'custom' && /wellfound/i.test(JSON.stringify(c))))).toBe(false);
   });
 });

@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import path from 'node:path';
+import { copyFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { onsiteCityVerdict } from '../src/onsiteCities.js';
 import { applyVetoes } from '../src/vetoes.js';
 import { DEFAULT_TARGET_REGIONS, loadTargetRegionsStatus, type TargetRegions } from '../src/targetRegions.js';
@@ -80,12 +82,17 @@ describe('applyVetoes with the city rule', () => {
 
 describe('config and prompt line', () => {
   it('shipped config loads with home_onsite', () => {
-    const r = loadTargetRegionsStatus(path.resolve('config/target-regions.json'));
+    const r = loadTargetRegionsStatus(path.resolve('tests/fixtures/prefs/target-regions.json'));
     expect(r.config?.home_onsite).toEqual(expect.arrayContaining(['Pune', 'Hyderabad', 'Bengaluru', 'Bangalore']));
     expect(r.config?.home_onsite).not.toContain('Chennai');
   });
   it('the target regions line carries the rule', () => {
-    const line = targetRegionsLine(path.resolve('.'));
+    const root = mkdtempSync(path.join(tmpdir(), 'onsite-'));
+    mkdirSync(path.join(root, 'user-data'));
+    copyFileSync('tests/fixtures/prefs/target-regions.json', path.join(root, 'user-data', 'target-regions.json'));
+    vi.stubEnv('JOBAPPLIER_USER_DATA', path.join(root, 'user-data'));
+    const line = targetRegionsLine(root);
+    vi.unstubAllEnvs();
     expect(line).toContain('on-site or hybrid in India ONLY in=Pune');
     expect(line).toContain('remote only');
   });

@@ -50,7 +50,7 @@ the next queued page and takes its URL from SQLite).
   search for a company and role hint, layered by `LINKEDIN_PEOPLE_SEARCH_SOURCES` (default `engine,google_pse,tavily,serper`: browser Google dork, Google Programmable Search, Tavily, Serper, with the LinkedIn people-search page opt-in and last; result field `source`), used by `contact-finder`; it registers every returned profile in
   the `people` table, also in dry runs, so the arm tool accepts them as known recipients),
   `linkedin_search_jobs` and `linkedin_search_posts` (named searches from
-  `config/linkedin-discovery.json`), `linkedin_manual_job` (reads the next queued owner-submitted
+  `user-data/linkedin-discovery.json`), `linkedin_manual_job` (reads the next queued owner-submitted
   LinkedIn job page and saves it at priority, see "Sources and operators"), `linkedin_limits`,
   `linkedin_layout` (read-only layout telemetry) and `linkedin_close`; 17 tools in all, see
   `TOOL_NAMES` in `src/mcp/linkedin.ts`. The
@@ -122,25 +122,27 @@ profile and that have no company as `bad_extraction`, see "Connecting").
 
 ## Preferences
 
-Edit these to change what the agent hunts for. These are the ONLY lines you should need to
-change for day-to-day tuning.
+Everything personal (roles, locations, target companies and regions, named searches, salary, notice period)
+lives in the git-ignored `user-data/` folder, never in tracked files. `user-data.example/` holds neutral
+templates for each file (copy them with `npm run user-data -- init`); a loader falls back to the template
+when your file is missing (`userConfigPath` in `src/lib/userData.ts`). Edit the files in `user-data/` to change
+what the agent hunts for.
 
-- **Role**: `full stack developer / react`
-- **Location**: `india` (remote also acceptable, and remote roles based in any other country are acceptable unless the posting restricts eligibility, see `remote_anywhere` below; the Gulf countries are target regions)
-- **Remote OK**: yes
+- **Role and Location** (for the API sources Remotive and RemoteOK): `hunt_role` and `hunt_location` in `user-data/profile.json`
+  (neutral defaults `software engineer` and `remote`; the old `- **Role**:` / `- **Location**:` bullets in this file are still read as a fallback). The profile also holds `roles`, `locations`,
+  `remote_ok` and `remote_anywhere`, salary floors and targets, notice period and work authorization.
 - **LinkedIn plan**: optional `user-data/account.json` (`{"linkedin_plan": "free"|"premium"|"unknown"}`, default `unknown`) is exposed on `outreach.list_due_touches` with a per-touch `invite_had_note`, which decides the first DM wording (see "Connecting").
 - **Languages**: declared in `user-data/languages.json` (`{"confirmed": false, "declared":
   [{"language", "level": basic|professional|fluent|native}]}`); the deterministic language gate
   compares posting requirements against it. It ships with English only and `confirmed: false`;
   while unconfirmed an undeclared required language is only a FLAG, never an exclusion. Confirm
   or extend the list, then set `confirmed` to `true`.
-- **Target companies**: boards and tenants are in `config/portals.json`, sources in `config/platforms.json`. Full rules (filters, slugs, limits, Hacker News domain check): `docs/reference/preferences-detail.md`.
-- **Target regions**: `config/target-regions.json` (home India, Gulf targets, `remote_anywhere` true, kept in step with `config/portals.json`). Full rules (restriction markers, location flags, language gate): `docs/reference/preferences-detail.md`.
-- **Named searches**: Naukri has four, in `config/naukri-discovery.json` (`full-stack-react-india`,
-  `mern-stack-india`, `react-frontend-india`, `remote-react-fullstack`, 20 results each); the
+- **Target companies**: boards and tenants are in `user-data/portals.json`, sources in `config/platforms.json`. Full rules (filters, slugs, limits, Hacker News domain check): `docs/reference/preferences-detail.md`.
+- **Target regions**: `user-data/target-regions.json` (home region, target regions, on-site cities, `remote_anywhere`, kept in step with `user-data/portals.json`). Full rules (restriction markers, location flags, language gate): `docs/reference/preferences-detail.md`.
+- **Named searches**: Naukri searches are in `user-data/naukri-discovery.json` (at most four, 20 results each); the
   `naukri_discover` tool waits a random 2 to 5 seconds before every search after the first of a
-  session. LinkedIn: `config/linkedin-discovery.json` (`jobs[]` and `posts[]`). Wellfound: one search,
-  `full-stack-react-india-remote`, in `config/wellfound-discovery.json` (`role`, `location`,
+  session. LinkedIn: `user-data/linkedin-discovery.json` (`jobs[]` and `posts[]`). Wellfound:
+  `user-data/wellfound-discovery.json` (`role`, `location`,
   `remote`, `limit` 1 to 40, default 20); it is planned only when `secrets/wellfound-state.json`
   exists (see "Wellfound").
 - **MATCH_THRESHOLD**: `4` (env var, 1 to 5 scale; jobs scoring below this are skipped — see `.env`). The stored score is the
@@ -157,7 +159,7 @@ change for day-to-day tuning.
 - **MATCH_DIM_MINIMUMS**: legacy. `role_fit=12,skills=10,seniority_comp=8,location=8,flags=10` (env var, comma list of
   `key=number`) were the per-dimension minimums of the old five-key rubric (`rubric_v2`). The career-ops rubric has no
   per-dimension minimums; the key is now read only by `npm run matches:regate` for queued rows saved under that rubric.
-- **Role gate**: `config/role-families.json` (allowed title families, deny words, pay-model phrases; the allowed
+- **Role gate**: `user-data/role-families.json` (allowed title families, deny words, pay-model phrases; the allowed
   families come from the North Star archetypes when `user-data/profile.json` has them). Code excludes a
   job whose title is not a target role (`role: <word>`) before the matcher, and again in `gates.apply_vetoes`. It is a
   cheap code pre-filter that career-ops does not have; it is stricter than the model judgment and saves model cost.
@@ -384,9 +386,9 @@ the steps in exactly that order, one Agent call per operator step (a sending ste
    `<platform>_manual_job` tool once per page. Reading and saving a page sends nothing, so it spends
    no ceiling.
 5. Platform `discover` tasks: `linkedin-operator` (named job and post searches from
-   `config/linkedin-discovery.json`), `naukri-operator` (named searches from
-   `config/naukri-discovery.json`) and `wellfound-operator` (named searches from
-   `config/wellfound-discovery.json`, only once `secrets/wellfound-state.json` exists).
+   `user-data/linkedin-discovery.json`), `naukri-operator` (named searches from
+   `user-data/naukri-discovery.json`) and `wellfound-operator` (named searches from
+   `user-data/wellfound-discovery.json`, only once `secrets/wellfound-state.json` exists).
 6. Pipeline: sweep deadlines, reply check, match, vetoes, contacts, prepare (below).
 7. The other platform tasks, in the order LinkedIn, Naukri, Wellfound: `inbox`, `followups`,
    `new_outreach` (Wellfound has only `manual_url`, `inbox` and `discover`).
@@ -535,7 +537,7 @@ never skipped.
   never bypasses a veto or a hard stop. The promoted markers are unverified live (guesses; no live
   Naukri or Wellfound results page has been read for them).
 - **P2 Match**: put one line `Target regions: home=<home>; targets=<targets>; remote OK=<remote>;
-  remote anywhere=<remote_anywhere>` (built by `targetRegionsLine` from `config/target-regions.json`;
+  remote anywhere=<remote_anywhere>` (built by `targetRegionsLine` from `user-data/target-regions.json`;
   a missing or invalid file gives a line that says so) into every matcher prompt. Split the jobs into
   batches of at most 5 and dispatch one `matcher` per batch, in waves of at most 6 matchers (30 jobs,
   `PIPELINE_MATCH_WAVE`): one wave's Agent calls go in ONE message so they run concurrently, the wake
@@ -550,7 +552,7 @@ never skipped.
   and the holistic `global` (1.0 to 5.0, no arithmetic formula), with `archetype` and a short `evidence` text per
   dimension; the stored score is the `global` itself (1 to 5, one decimal). The older shapes (`rubric_v2`, `legacy`) are rejected for a new
   save and stay readable when stored. Before the
-  matcher, code runs the ROLE GATE (`src/roleGate.ts`, `config/role-families.json`) on the title: a deny word or a
+  matcher, code runs the ROLE GATE (`src/roleGate.ts`, `user-data/role-families.json`) on the title: a deny word or a
   title in no target family is marked `role_mismatch` and excluded as `role: <word>` (never matched, manual
   requests and `--force` included, as vetoes always apply); a borderline title is handed to the matcher with
   `role_gate: "borderline"` so it scores `north_star` strictly. The matcher checks each posting with

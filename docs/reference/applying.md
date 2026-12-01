@@ -295,7 +295,7 @@ moves the Easy Apply rows from this list to the LinkedIn drip lane (see "LinkedI
 
 The same queue is in the dashboard Inbox as "Apply by hand" (`src/web/manualApplyRoutes.ts`; the Inbox badge counts it, `GET /api/escalations/count`
 returns `manualApply` and a `badge` that includes it). `GET /api/manual-apply` returns `{count, easyApplyOff, easyApplyEnabled, items[]}`; each item has
-`id`, `job_id`, `title`, `company`, `platform`, `open_url`, `resume_pdf` (only the generic name `Rahat-Sayyed-Resume.pdf`, never a disk path, or null),
+`id`, `job_id`, `title`, `company`, `platform`, `open_url`, `resume_pdf` (only the generic name `Jane-Doe-Resume.pdf`, never a disk path, or null),
 `resume_download` (`/api/manual-apply/<id>/resume`, or null), `ats_note`, `reason`, `reason_label` and `since`. `POST /api/manual-apply/done` and `/skip`
 take `{ids (1 to 100 queue row ids), note? (at most 500 characters)}` and call the same `markDone` / `markSkip` as the CLI (CSRF and same-origin checks as
 for every dashboard write; the audit log stores the action and ids only; a note is kept as `owner: <note>` in `outreach_queue.apply_note`). The download

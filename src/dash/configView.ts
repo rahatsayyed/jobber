@@ -33,8 +33,7 @@ export function catalogItem(spec: EnvSpec, value: string | undefined): ConfigIte
 }
 
 export const CONFIG_FILES = [
-  'config/portals.json',
-  'config/target-regions.json',
+  // user-data/ files (portals, target regions) are personal and the dashboard never reads that folder here.
   'config/deal-breakers.json',
   'config/replies.json',
   'config/permission-sets.json',

@@ -168,8 +168,8 @@ describe('fetchWorkday', () => {
     const r = loadPortals(f);
     expect(r.config?.tracked_companies).toEqual([{ name: 'Ok', ats: 'workday', slug: 'ok', enabled: true, wd: 'wd3', site: 'Careers', max_detail: 10 }]);
     expect(r.warnings).toEqual([
-      'config/portals.json: tracked_companies[1] (NoSite) skipped: workday needs site (letters, digits, "_" and "-", at most 40)',
-      'config/portals.json: tracked_companies[2] (BadWd) skipped: workday needs wd like "wd5"',
+      'user-data/portals.json: tracked_companies[1] (NoSite) skipped: workday needs site (letters, digits, "_" and "-", at most 40)',
+      'user-data/portals.json: tracked_companies[2] (BadWd) skipped: workday needs wd like "wd5"',
     ]);
   });
 });

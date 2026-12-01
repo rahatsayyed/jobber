@@ -4,10 +4,10 @@ import { stripMarkers, buildEmailParts, linksFromResume, MAX_MARKERS } from '../
 import { checkTextWithNormalized } from '../src/resumeFacts.js';
 
 const base = {
-  website: { url: 'https://rahatsayyed.xyz', label: 'rahatsayyed.xyz' },
+  website: { url: 'https://janedoe.example', label: 'janedoe.example' },
   social: {
-    linkedin: { url: 'https://www.linkedin.com/in/rahatsayyed', label: 'linkedin.com/in/rahatsayyed' },
-    github: { url: 'https://github.com/rahatsayyed', label: 'github.com/rahatsayyed' },
+    linkedin: { url: 'https://www.linkedin.com/in/janedoe', label: 'linkedin.com/in/janedoe' },
+    github: { url: 'https://github.com/janedoe', label: 'github.com/janedoe' },
   },
 };
 const links = linksFromResume(base);
@@ -21,7 +21,7 @@ describe('stripMarkers', () => {
 
 describe('buildEmailParts', () => {
   it('plain part is the text with markers stripped, nothing else', () => {
-    const t = 'Hi,\n\nAbout the **Sr React role**.\n\nRahat';
+    const t = 'Hi,\n\nAbout the **Sr React role**.\n\nJane';
     expect(buildEmailParts(t, links).plain).toBe(stripMarkers(t));
   });
   it('control characters in the input cannot fake extra bold or leak into either part', () => {
@@ -46,34 +46,34 @@ describe('buildEmailParts', () => {
     expect(html).not.toMatch(/<link|<style|url\(/);
   });
   it('links the footer forms to the allowlisted full URLs', () => {
-    const t = 'Hi\n\nPortfolio: https://rahatsayyed.xyz\nGitHub: github.com/rahatsayyed\nLinkedIn: @rahatsayyed\nGitHub: @rahatsayyed';
+    const t = 'Hi\n\nPortfolio: https://janedoe.example\nGitHub: github.com/janedoe\nLinkedIn: @janedoe\nGitHub: @janedoe';
     const { html } = buildEmailParts(t, links);
-    expect(html).toContain('<a href="https://rahatsayyed.xyz"');
-    expect(html).toContain('<a href="https://github.com/rahatsayyed"');
-    expect(html).toContain('<a href="https://www.linkedin.com/in/rahatsayyed"');
-    expect((html.match(/href="https:\/\/github\.com\/rahatsayyed"/g) ?? []).length).toBe(2);
+    expect(html).toContain('<a href="https://janedoe.example"');
+    expect(html).toContain('<a href="https://github.com/janedoe"');
+    expect(html).toContain('<a href="https://www.linkedin.com/in/janedoe"');
+    expect((html.match(/href="https:\/\/github\.com\/janedoe"/g) ?? []).length).toBe(2);
     expect(html).toContain('Portfolio: ');
   });
   it('links a bare site token but not a URL outside the allowlist, nor a handle on the wrong platform', () => {
-    const { html } = buildEmailParts('See rahatsayyed.xyz or https://evil.example/x\nLinkedIn: @someoneelse\nGitHub: github.com/other', links);
-    expect(html).toContain('<a href="https://rahatsayyed.xyz"');
+    const { html } = buildEmailParts('See janedoe.example or https://evil.example/x\nLinkedIn: @someoneelse\nGitHub: github.com/other', links);
+    expect(html).toContain('<a href="https://janedoe.example"');
     expect(html).not.toContain('evil.example"');
     expect(html).not.toMatch(/href="[^"]*(someoneelse|other)/);
     expect(html).toContain('https://evil.example/x');
   });
   it('keeps "- " lines as a list and paragraphs as <p>', () => {
-    const { html } = buildEmailParts('Intro line\n\n- one\n- two\n\nBye\nRahat', links);
+    const { html } = buildEmailParts('Intro line\n\n- one\n- two\n\nBye\nJane', links);
     expect(html).toMatch(/<ul[^>]*>\s*<li>one<\/li>\s*<li>two<\/li>\s*<\/ul>/);
     expect(html).toContain('<p');
-    expect(html).toContain('Bye<br>Rahat');
+    expect(html).toContain('Bye<br>Jane');
   });
 });
 
 describe('gating sees the text without markers', () => {
   it('check_text gates the stripped text and returns the marked text to enqueue', () => {
-    const r = checkTextWithNormalized('Hi, I cut load time by **11 seconds** at Copods.', { experience: [{ company: 'Copods', description: ['Cut initial load time by 11 seconds'] }] } as never);
+    const r = checkTextWithNormalized('Hi, I cut load time by **11 seconds** at Acme.', { experience: [{ company: 'Acme', description: ['Cut initial load time by 11 seconds'] }] } as never);
     expect(r.normalized_text).toContain('**11 seconds**');
-    const bad = checkTextWithNormalized('I improved revenue by **900%** at Copods.', { experience: [{ company: 'Copods', description: ['Cut initial load time by 11 seconds'] }] } as never);
+    const bad = checkTextWithNormalized('I improved revenue by **900%** at Acme.', { experience: [{ company: 'Acme', description: ['Cut initial load time by 11 seconds'] }] } as never);
     expect(bad.verdict).not.toBe('pass');
   });
 });
@@ -89,11 +89,11 @@ describe('queue storage', () => {
     return db;
   };
   it('stores plain body and subject without markers, and html with strong and links', () => {
-    const db = add('Hi\n\nThe **Sr role**.\n\nGitHub: @rahatsayyed');
+    const db = add('Hi\n\nThe **Sr role**.\n\nGitHub: @janedoe');
     const row = listQueuedOutreach(db)[0] as unknown as { email_subject: string; email_body: string; email_html: string };
     expect(row.email_subject).toBe('Role at Acme');
-    expect(row.email_body).toBe('Hi\n\nThe Sr role.\n\nGitHub: @rahatsayyed');
+    expect(row.email_body).toBe('Hi\n\nThe Sr role.\n\nGitHub: @janedoe');
     expect(row.email_html).toContain('<strong>Sr role</strong>');
-    expect(row.email_html).toContain('href="https://github.com/rahatsayyed"');
+    expect(row.email_html).toContain('href="https://github.com/janedoe"');
   });
 });

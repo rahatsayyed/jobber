@@ -1,4 +1,4 @@
-// Check a company board (or an aggregator feed) before adding it to config/portals.json:
+// Check a company board (or an aggregator feed) before adding it to user-data/portals.json:
 //   npx tsx scripts/check-portal.ts <greenhouse|lever|ashby|workable|recruitee|personio|smartrecruiters> <slug> [--eu] [--domain de|com]
 //   npx tsx scripts/check-portal.ts workday <tenant> --wd <wdN> --site <site> [--search <text>]
 //   npx tsx scripts/check-portal.ts darwinbox <tenant> --company-id <id>      (tenant = <tenant>.darwinbox.in, id = /ms/candidatev2/<id>/careers)

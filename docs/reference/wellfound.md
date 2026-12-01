@@ -18,7 +18,7 @@ it is covered by unit tests with fakes only (a supervised phase 2 run is where t
   `followup`, `feedback`, only in a thread that already exists server-side and is verified; style, fact and output gates, the
   classifier screen, a message length cap; `wellfound-operator`), `wellfound_arm_apply` (the native Apply with an optional
   note of at most 600 characters, gated like any outbound text; `apply-operator` only, see "Applying"), `wellfound_discover`
-  (one NAMED search from `config/wellfound-discovery.json`; the URL is built in code from role, location and remote, never by
+  (one NAMED search from `user-data/wellfound-discovery.json`; the URL is built in code from role, location and remote, never by
   the model; it reads the result cards, reads at most `detail_quota` (cap 10) job pages for cards without a description,
   screens everything and saves the new jobs itself, with `jobs.promoted` set from card badges), `wellfound_manual_job`,
   `wellfound_inbox`, `wellfound_read_thread`, `wellfound_layout` and `wellfound_close`. Paths that end the session or
@@ -34,7 +34,7 @@ it is covered by unit tests with fakes only (a supervised phase 2 run is where t
   Halt target `wellfound` (`halt_flags`); three unconfirmed or failed sends halt it; a block page, bot wall or CAPTCHA
   stops the task and is escalated, never worked around. `JOBBER_DRY_RUN` covers every Wellfound action.
 - **Scheduling**: the planner dispatches the `wellfound-operator` only when `secrets/wellfound-state.json` exists (existence
-  only is checked, never read) AND `config/wellfound-discovery.json` names a search, so no operator call is wasted before
+  only is checked, never read) AND `user-data/wellfound-discovery.json` names a search, so no operator call is wasted before
   the owner has logged in. `discover` is due every `WELLFOUND_DISCOVER_EVERY_HOURS` (default 6) while the `wellfound_discover`
   ceiling has room; `inbox` runs with the other platforms' inbox sweeps (`INBOX_EVERY_MIN`).
 - **Pipeline interplay**: a Wellfound job is a normal job (source `wellfound`), is not discover-only, gets email and

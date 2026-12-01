@@ -1,0 +1,8 @@
+{
+  "_about": "Curated SEED LIST for `npm run portals:discover -- --seed`. Names only, plus an optional slug hint (ats + slug) where you are fairly sure. EVERYTHING here is unverified: a company is added to user-data/portals.json only when the live probe returns a board with postings (nothing in this file is trusted or written as is). Edit freely; region is a label only.",
+  "companies": [
+    { "name": "GitLab", "region": "remote", "hint": { "ats": "greenhouse", "slug": "gitlab" } },
+    { "name": "Linear", "region": "remote", "hint": { "ats": "ashby", "slug": "linear" } },
+    { "name": "Automattic", "region": "remote" }
+  ]
+}

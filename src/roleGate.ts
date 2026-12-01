@@ -1,7 +1,7 @@
 // file: src/roleGate.ts
 // Deterministic ROLE GATE: is this job's TITLE a role family the owner targets? Runs in code before the matcher (so a wrong
 // role costs no model call) and again inside gates.apply_vetoes (so manual and already-matched jobs pass the same gate).
-// Config: config/role-families.json. The built-in defaults below are used when the file is missing; an invalid file also falls
+// Config: user-data/role-families.json (template: user-data.example/). The built-in defaults below are used when the file is missing; an invalid file also falls
 // back to them and the caller shows a flag (never a silent skip).
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import type BetterSqlite3 from 'better-sqlite3';
 import { MATCHED_SQL, matchedBinds } from './matchRubric.js';
 import { applyArchetypes } from './northStar.js';
 import { loadNorthStar } from './northStarLoad.js';
+import { userConfigPath } from './lib/userData.js';
 
 export const ROLE_MISMATCH_STATUS = 'role_mismatch';
 export const ROLE_REASON_PREFIX = 'role: ';
@@ -53,7 +54,7 @@ const DEFAULTS: RoleGateConfig = {
 };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const roleFamiliesPath = path.join(path.resolve(__dirname, '..'), 'config', 'role-families.json');
+export const roleFamiliesPath = userConfigPath('role-families.json');
 
 const strList = (v: unknown, name: string): string[] => {
   if (!Array.isArray(v) || v.some((x) => typeof x !== 'string' || !x.trim())) throw new Error(`${name} must be a list of non-empty strings`);
@@ -92,12 +93,12 @@ export function parseRoleGateConfig(raw: unknown): RoleGateConfig {
 
 export interface RoleGateStatus { config: RoleGateConfig; source: 'file' | 'default'; invalid?: string }
 
-/** Load config/role-families.json. Missing file = built-in defaults. Invalid file = built-in defaults plus `invalid` (callers show a flag). */
+/** Load user-data/role-families.json. Missing file = built-in defaults. Invalid file = built-in defaults plus `invalid` (callers show a flag). */
 export function loadRoleGateConfig(file: string = roleFamiliesPath): RoleGateStatus {
   const base = loadBase(file);
   // ONE source of truth for the target roles: the production gate (the shipped file path) takes its allowed families from the owner's
   // North Star archetypes in user-data/profile.json when that section exists (src/northStar.ts); the deny list, pay-model phrases and
-  // the backend signal stay in config/role-families.json. A call with another file (tests, tools) never reads the owner's profile.
+  // the backend signal stay in user-data/role-families.json. A call with another file (tests, tools) never reads the owner's profile.
   if (file !== roleFamiliesPath) return base;
   const ns = loadNorthStar();
   if (!ns.northStar) return ns.invalid && !base.invalid ? { ...base, invalid: `north_star ignored: ${ns.invalid}` } : base;

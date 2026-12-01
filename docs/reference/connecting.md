@@ -37,7 +37,7 @@ job, then `outreach_queue.resume_pdf_path`; the path must lie inside `<repo>/ren
 is re-rendered from the `resume.html` beside it with `htmlToPdf`) and be at most 2 MB; no tool takes a path. The typed tool `linkedin_attach_file` (no
 arguments) works only while an intent armed with an attachment is held, the browser is on that profile and exactly one open Messaging window names that
 person: it clicks that window's "Attach a file to your conversation with <name>" control (the model can never click it: `irreversible_refused`), answers
-the file chooser with the file under a generic name from `resume.json` `name` (`Rahat-Sayyed-Resume.pdf` style), and waits for the chip. The Send click is
+the file chooser with the file under a generic name from `resume.json` `name` (`Jane-Doe-Resume.pdf` style), and waits for the chip. The Send click is
 refused (`attachment_not_attached`, the arm stays valid) until that succeeded, and a send with a file is `sent` only when the page shows the text AND the
 file name in the sent bubble with no remove control left; a network response alone ends `unconfirmed`. Dry run records and attaches nothing.
 **Not live-verified:** the real attach control and file chooser, the chip and sent-bubble shapes (`attachmentShown`), and opening the existing conversation
@@ -131,7 +131,7 @@ frontend, backend, SDE). A seeker pattern always wins over these cues ("open to 
 for a referral", "I am an immediate joiner", "immediate joiner available"), and a promotional post without a role is
 dropped as `no_role`.
 
-Post searches: `config/linkedin-discovery.json` `posts[]` has several NAMED searches (`default`, `referral-dm-india`,
+Post searches: `user-data/linkedin-discovery.json` `posts[]` has several NAMED searches (`default`, `referral-dm-india`,
 `hiring-mern-node-india`, `hiring-react-frontend-india`, `hiring-fullstack-gulf`, `hiring-fullstack-remote`). Each has
 `role` (an OR group is fine), `geo`, `limit` (1 to 50) and an optional `phrases` list (ORed and quoted by code; default is
 the old four hiring phrases). The ceilings did not change: `LINKEDIN_MAX_DISCOVER_PER_DAY` (6) and

@@ -166,7 +166,7 @@ describe('board_status extras', () => {
   it('missing config gives a note, invalid entries become errors, dropped duplicates are reported', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ jobs: [] }), { status: 200 })));
     await fetchBoards({ configPath: path.join(tmpdir(), 'definitely-missing-portals.json') });
-    expect(boardStatusPayload()).toMatchObject({ ran: true, errors: [], note: 'config/portals.json not found' });
+    expect(boardStatusPayload()).toMatchObject({ ran: true, errors: [], note: 'user-data/portals.json not found' });
     await fetchBoards({ configPath: config([
       { name: 'Bad', ats: 'notavendor', slug: 'x', enabled: true },
       { name: 'Slug', ats: 'greenhouse', slug: '..', enabled: true },

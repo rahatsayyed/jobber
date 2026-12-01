@@ -70,26 +70,26 @@ stable.
 - "Good company" = passes the Preferences filters (remote availability, location and target
   regions, salary), or is in `config/portals.json` tracked companies.
 - Salary filter (stated salary only; a posting with no salary passes, flagged "salary unknown"):
-  - India: floor 15 LPA. 15 to 18 LPA is flagged "below target" (confirmed 2026-10-13: floor
-    15, target 18).
+  - India: floor <FLOOR> LPA. Between the floor and the target (<TARGET> LPA) is flagged
+    "below target" (floor and target are owner settings, kept in `user-data/`).
   - Remote roles from other countries: any remote role the user has a chance at (no
     eligibility restriction). No separate floor, except that a stated salary below the INR
-    equivalent of the 15 LPA floor is excluded.
+    equivalent of the <FLOOR> LPA floor is excluded.
   - Gulf countries (updated 2026-10-13): the aim is the MIDDLE or higher of the "salary to
     aim for" range in a cost-of-living report the user pasted (one adult, private 1BHK
     outside the centre, saving 25 to 35 percent; it supersedes the earlier market-pay report).
-    The user's earlier "12k AED" for the UAE was a rough estimate and is dropped. Rule: a stated
+    The user's earlier rough UAE estimate is dropped. Rule: a stated
     salary below the range MIDPOINT is excluded; between the midpoint and the range top it
     passes; at or above the top it is marked "on target". Per month, gross, by city (the lowest
     city in a country is used when the city is unknown):
-    - UAE: Dubai AED 16,500 midpoint (range 15,000 to 18,000); Abu Dhabi and other emirates
-      AED 14,500 (range 13,000 to 16,000)
-    - Saudi Arabia: Riyadh SAR 14,500 (range 13,000 to 16,000); Jeddah and unknown cities
-      SAR 12,500 (range 11,000 to 14,000)
-    - Qatar: Doha QAR 16,500 (range 15,000 to 18,000)
-    - Kuwait: Kuwait City KWD 1,100 (range 950 to 1,250)
-    - Bahrain: Manama BHD 1,250 (range 1,100 to 1,400)
-    - Oman: Muscat OMR 1,150 (range 1,000 to 1,300)
+    - UAE: Dubai AED <MID> midpoint (range <LOW> to <HIGH>); Abu Dhabi and other emirates
+      AED <MID> (range <LOW> to <HIGH>)
+    - Saudi Arabia: Riyadh SAR <MID> (range <LOW> to <HIGH>); Jeddah and unknown cities
+      SAR <MID> (range <LOW> to <HIGH>)
+    - Qatar: Doha QAR <MID> (range <LOW> to <HIGH>)
+    - Kuwait: Kuwait City KWD <MID> (range <LOW> to <HIGH>)
+    - Bahrain: Manama BHD <MID> (range <LOW> to <HIGH>)
+    - Oman: Muscat OMR <MID> (range <LOW> to <HIGH>)
     The report calls these negotiation targets, not market averages, so midpoints used as hard
     floors will exclude many real roles. Review the exclusion counts in the first dry run; if
     too many good roles are cut, move the rule to "exclude below the range low, flag below the

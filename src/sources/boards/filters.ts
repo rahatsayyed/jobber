@@ -3,6 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hostMatches } from '../../lib/hostClass.js';
+import { userConfigPath } from '../../lib/userData.js';
 import { vendorParamsProblem, type VendorParams } from './vendorParams.js';
 import { findRestriction, LOCATION_ONSITE, REGION_WORD, REMOTE_WORD } from '../../remotePolicy.js';
 import { checkRole, loadRoleGateConfig, type RoleGateConfig } from '../../roleGate.js';
@@ -50,7 +51,7 @@ export interface TitleLayer {
   skip_tiers?: string[];
   /** Keywords that only ORDER kept jobs (boosted titles first); never required, never admit anything. */
   seniority_boost?: string[];
-  /** When true a title the code role gate (config/role-families.json) rejects is excluded here too. Default false. */
+  /** When true a title the code role gate (user-data/role-families.json) rejects is excluded here too. Default false. */
   use_role_gate?: boolean;
 }
 export type TitleFilter = { positive: string[]; negative: string[] } & TitleLayer;
@@ -338,7 +339,7 @@ export function htmlToPlain(s: string): string {
 }
 
 // ---- config ----
-const defaultPath = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..'), 'config', 'portals.json');
+const defaultPath = userConfigPath('portals.json');
 const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 const DEFAULT_GLOBAL = ['remote', 'anywhere', 'worldwide', 'global'];
 
@@ -347,7 +348,7 @@ export function loadPortals(file: string = defaultPath): { config: PortalsConfig
   if (!existsSync(file)) return { config: null, error: null };
   try {
     const raw = JSON.parse(readFileSync(file, 'utf8'));
-    const bad = (why: string) => ({ config: null, error: `config/portals.json: ${why}` });
+    const bad = (why: string) => ({ config: null, error: `user-data/portals.json: ${why}` });
     const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
     if (!isObj(raw)) return bad('top level must be an object');
     if (!Array.isArray(raw.tracked_companies)) return bad('tracked_companies must be an array');
@@ -361,11 +362,11 @@ export function loadPortals(file: string = defaultPath): { config: PortalsConfig
     if (raw.max_posting_age_days !== undefined && raw.max_posting_age_days !== null) {
       const n = raw.max_posting_age_days;
       if (typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= 3650) maxAge = n;
-      else if (!(typeof n === 'number' && n <= 0)) warnings.push('config/portals.json: max_posting_age_days must be a positive number, ignored');
+      else if (!(typeof n === 'number' && n <= 0)) warnings.push('user-data/portals.json: max_posting_age_days must be a positive number, ignored');
     }
     const tracked = (Array.isArray(raw?.tracked_companies) ? raw.tracked_companies : [])
       .filter((c: any, i: number) => {
-        const label = `config/portals.json: tracked_companies[${i}]${c && typeof c.name === 'string' ? ` (${c.name.slice(0, 60)})` : ''} skipped`;
+        const label = `user-data/portals.json: tracked_companies[${i}]${c && typeof c.name === 'string' ? ` (${c.name.slice(0, 60)})` : ''} skipped`;
         if (!c || typeof c.name !== 'string') { warnings.push(`${label}: missing name`); return false; }
         if (c.ats === 'custom') return false; // owner-listed site read by the scout (src/scout/targets.ts), not a script board
         if (!(COMPANY_ATS as readonly string[]).includes(c.ats)) { warnings.push(`${label}: unknown ats ${JSON.stringify(c.ats)}`); return false; }
@@ -391,10 +392,10 @@ export function loadPortals(file: string = defaultPath): { config: PortalsConfig
     // "aggregators": { "<name>": { "enabled": true, "max_pages"?: n } } becomes one pseudo company per known aggregator.
     const aggs: TrackedCompany[] = [];
     if (raw.aggregators !== undefined) {
-      if (!isObj(raw.aggregators)) warnings.push('config/portals.json: aggregators must be an object, ignored');
+      if (!isObj(raw.aggregators)) warnings.push('user-data/portals.json: aggregators must be an object, ignored');
       else {
         for (const [key, v] of Object.entries(raw.aggregators)) {
-          const label = `config/portals.json: aggregators.${key.slice(0, 40)} skipped`;
+          const label = `user-data/portals.json: aggregators.${key.slice(0, 40)} skipped`;
           if (!(AGGREGATOR_ATS as readonly string[]).includes(key)) { warnings.push(`${label}: unknown aggregator`); continue; }
           if (!isObj(v)) { warnings.push(`${label}: must be an object`); continue; }
           const xp = extraConfigProblem({ ...v, ats: key });
@@ -427,6 +428,6 @@ export function loadPortals(file: string = defaultPath): { config: PortalsConfig
       warnings,
     };
   } catch (e: any) {
-    return { config: null, error: `config/portals.json: ${e?.message ?? e}` };
+    return { config: null, error: `user-data/portals.json: ${e?.message ?? e}` };
   }
 }

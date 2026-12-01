@@ -13,7 +13,7 @@ describe('ownMessageShown', () => {
   const textNode = (n: number, text: string, dialog: number): RawNode => ({ ...node(n, 'text', '', dialog), text });
 
   it('is true when the sent text stands as a bubble in the conversation view', () => {
-    const t = tree([node(1, 'dialog', 'Messaging'), textNode(2, 'Rahat Sayyed sent the following messages at 8:36 PM', 1), textNode(3, sent, 1)]);
+    const t = tree([node(1, 'dialog', 'Messaging'), textNode(2, 'Jane Doe sent the following messages at 8:36 PM', 1), textNode(3, sent, 1)]);
     expect(ownMessageShown(t, 1, sent)).toBe(true);
   });
 

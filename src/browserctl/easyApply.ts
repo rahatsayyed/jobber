@@ -374,7 +374,7 @@ async function ensureResume(ctx: FillCtx, tree: RawTree, dlg: number, x: EasyApp
     // pre-selected an old saved CV (seen live: "Resume - ...pdf" on the review page, application sent with it). Park BEFORE Submit; the
     // dialog structure goes to .jobber/diag so the way to change the resume can be built from real data.
     const files = inDialog(tree, dlg).filter((n) => /\.(?:pdf|docx?)\b/i.test(n.role === 'text' ? n.text : n.name));
-    // A name match alone proves nothing (LinkedIn keeps older uploads: "Rahat_Sayyed_Resume.pdf" squashes to our "Rahat-Sayyed-Resume.pdf"),
+    // A name match alone proves nothing (LinkedIn keeps older uploads: "Jane_Doe_Resume.pdf" squashes to our "Jane-Doe-Resume.pdf"),
     // so the tailored file counts as attached only when THIS application's own upload was confirmed (st.uploaded).
     if (files.length > 0 && !(st.uploaded.has(key) && fileChipShown(tree, dlg, att.name))) {
       writeDialogStructureDiag({ now: deps.now, ...(deps.diagDir ? { diagDir: deps.diagDir } : {}) }, { platform: 'linkedin', code: 'resume_mismatch', tree, dlg });

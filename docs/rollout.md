@@ -183,12 +183,12 @@ fakes only. Keep every apply and web flag dry until the step that says otherwise
 1. Sources: run a wake with the dry flags on, then `npm run status -- sources`. Enable an imported
    feed only after you read the site's terms of use and robots.txt, one at a time
    ([sources-and-platforms.md](sources-and-platforms.md)). Force one failure (unset
-   a bad slug on a copy of `config/portals.json`) and confirm the table shows an error row.
+   a bad slug on a copy of `user-data/portals.json`) and confirm the table shows an error row.
 2. LinkedIn discover: with the classifier fitted, one supervised wake with `JOBBER_DRY_RUN` set to
    `false`; confirm new jobs from the `linkedin-jobs` and `linkedin-posts` sources, no
    checkpoint halt, and `layout=` verdicts learned (the layout learning run above covers the new page
    kinds).
-3. Fallback and providers: break one board slug on a copy of `config/portals.json`; confirm a queued
+3. Fallback and providers: break one board slug on a copy of `user-data/portals.json`; confirm a queued
    source task, the `source-operator` fallback in the next wake, and (if it authors one) a generated
    provider that reaches `validated`. Review it with `npm run providers -- show <id>` before any
    `approve`.

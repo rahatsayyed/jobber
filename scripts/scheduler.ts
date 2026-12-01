@@ -93,7 +93,7 @@ function status(env: NodeJS.ProcessEnv): void {
   db.close();
 }
 
-/** Search names only (never definitions) from config/linkedin-discovery.json and config/naukri-discovery.json, for the discover tasks. */
+/** Search names only (never definitions) from user-data/linkedin-discovery.json and user-data/naukri-discovery.json, for the discover tasks. */
 function discoverNames(db: Parameters<typeof rotateNames>[0]): DiscoverSearches {
   const c = loadDiscoveryConfig();
   return {

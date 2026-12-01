@@ -1,0 +1,20 @@
+{
+  "tracked_companies": [
+    { "name": "GitLab", "ats": "greenhouse", "slug": "gitlab", "enabled": true },
+    { "name": "Linear", "ats": "ashby", "slug": "linear", "enabled": true }
+  ],
+  "aggregators": {
+    "hackernews": { "enabled": false },
+    "himalayas": { "enabled": false, "max_pages": 3 },
+    "weworkremotely": { "enabled": false }
+  },
+  "title_filter": {
+    "positive": ["software engineer", "software developer", "word:sde", "backend", "frontend", "full stack", "full-stack"],
+    "negative": ["word:staff", "principal", "director", "manager", "head of", "vp", "word:intern", "word:internship", "word:sales", "recruiter", "data scientist"]
+  },
+  "location_filter": {
+    "allow": ["example city", "example country"],
+    "global": ["remote", "anywhere", "worldwide", "global"],
+    "remote_anywhere": true
+  }
+}

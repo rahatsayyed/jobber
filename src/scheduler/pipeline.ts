@@ -15,12 +15,13 @@ import { setState } from './runLog.js';
 import { northStarLine } from '../northStar.js';
 import { loadNorthStar } from '../northStarLoad.js';
 import { loadRoleGateConfig } from '../roleGate.js';
+import { userConfigPath, userDataPath } from '../lib/userData.js';
 
 type Db = BetterSqlite3.Database;
 
-/** Preferences from CLAUDE.md (Role / Location); the API sources take them, the boards use only config/portals.json filters. */
-export const DEFAULT_HUNT_ROLE = 'full stack developer / react';
-export const DEFAULT_HUNT_LOCATION = 'india';
+/** Neutral fallbacks for the hunt Role / Location (the real values live in user-data/profile.json); the API sources take them, the boards use only user-data/portals.json filters. */
+export const DEFAULT_HUNT_ROLE = 'software engineer';
+export const DEFAULT_HUNT_LOCATION = 'remote';
 
 export interface CodePassDeps {
   db: Db;
@@ -111,11 +112,11 @@ export async function runCodePass(d: CodePassDeps): Promise<CodePassResult> {
   }
 }
 
-// The `Target regions:` line every matcher prompt carries, read from config/target-regions.json.
+// The `Target regions:` line every matcher prompt carries, read from user-data/target-regions.json.
 // A missing or invalid file gives a line that says so (no hidden copy of the list).
 export function targetRegionsLine(root: string): string {
   try {
-    const c = JSON.parse(readFileSync(path.join(root, 'config', 'target-regions.json'), 'utf8')) as Record<string, unknown>;
+    const c = JSON.parse(readFileSync(userConfigPath('target-regions.json', process.env, root), 'utf8')) as Record<string, unknown>;
     const list = (v: unknown): string => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 60).join(', ') : '');
     const home = list(c.home);
     if (!home) throw new Error('no home');
@@ -124,7 +125,7 @@ export function targetRegionsLine(root: string): string {
     const onsite = onsiteList ? `; on-site or hybrid in India ONLY in=${onsiteList}; any other Indian city = remote only (on-site or hybrid there is location FAIL, unclear work mode is FLAG); Gulf targets: on-site or remote both fine` : '';
     return `Target regions: home=${home}; targets=${list(c.targets) || 'none'}; remote OK=${c.remote === true}; remote anywhere=${c.remote_anywhere === true}${onsite}`;
   } catch {
-    return 'Target regions: config/target-regions.json missing or invalid; home=unknown; targets=none; remote OK=true; remote anywhere=false';
+    return 'Target regions: user-data/target-regions.json missing or invalid; home=unknown; targets=none; remote OK=true; remote anywhere=false';
   }
 }
 
@@ -136,19 +137,32 @@ export function northStarPromptLine(env: NodeJS.ProcessEnv = process.env, root?:
   return northStarLine(ns, loadRoleGateConfig().config);
 }
 
-// Role and Location from the CLAUDE.md Preferences bullets (- **Role**: `...`); the constants when the file or a bullet is missing.
+// Role and Location for the API sources: user-data/profile.json `hunt_role` / `hunt_location`, then the legacy CLAUDE.md bullets
+// (- **Role**: `...`), then the first profile role / location, then the neutral constants.
 export function loadHuntPreferences(root: string): { role: string; location: string } {
+  let profile: Record<string, unknown> = {};
+  try {
+    profile = JSON.parse(readFileSync(userDataPath('profile.json', process.env, root), 'utf8')) as Record<string, unknown>;
+  } catch {
+    // no profile: fall back
+  }
+  const str = (v: unknown): string => (typeof v === 'string' ? v.trim().slice(0, 200) : '');
+  const first = (v: unknown): string => (Array.isArray(v) ? str(v[0]) : '');
   let text = '';
   try {
     text = readFileSync(path.join(root, 'CLAUDE.md'), 'utf8');
   } catch {
     // fall back
   }
-  const pick = (label: string, fallback: string): string => {
+  const pick = (label: string, fromProfile: string, fallback: string): string => {
+    if (fromProfile) return fromProfile;
     const m = new RegExp(String.raw`\*\*${label}\*\*:\s*` + '`([^`\\n]{1,200})`').exec(text);
     return m?.[1]?.trim() || fallback;
   };
-  return { role: pick('Role', DEFAULT_HUNT_ROLE), location: pick('Location', DEFAULT_HUNT_LOCATION) };
+  return {
+    role: pick('Role', str(profile.hunt_role), first(profile.roles) || DEFAULT_HUNT_ROLE),
+    location: pick('Location', str(profile.hunt_location), first(profile.locations) || DEFAULT_HUNT_LOCATION),
+  };
 }
 
 export interface PipelinePromptInput {

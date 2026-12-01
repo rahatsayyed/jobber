@@ -109,7 +109,7 @@ is not measured by it.
 8. Plan 5 (board breadth): run the live probes at the end of
    docs/superpowers/plans/2026-10-13-5-board-breadth.md, enable only the tenants and aggregators that
    returned jobs, then the same full restart (the `job-fetch`, `db`, `gates` and `applier` servers load new code).
-9. Gulf targeting (plan 5): decide the target countries (default all six GCC countries; edit `config/target-regions.json` and the Gulf terms in `config/portals.json`), confirm `user-data/languages.json` (add Arabic only if you really speak it, then `"confirmed": true`), decide whether you need relocation or visa sponsorship (the `no sponsorship` deal-breaker in `config/deal-breakers.json` excludes Gulf postings that ask for an existing work permit), add Gulf `jobs[]` entries to `config/linkedin-discovery.json`, and review the Preferences text.
+9. Gulf targeting (plan 5): decide the target countries (default all six GCC countries; edit `user-data/target-regions.json` and the Gulf terms in `user-data/portals.json`), confirm `user-data/languages.json` (add Arabic only if you really speak it, then `"confirmed": true`), decide whether you need relocation or visa sponsorship (the `no sponsorship` deal-breaker in `config/deal-breakers.json` excludes Gulf postings that ask for an existing work permit), add Gulf `jobs[]` entries to `user-data/linkedin-discovery.json`, and review the Preferences text.
    Check the Himalayas and We Work Remotely attribution and terms before enabling them. Hacker News
    outreach no longer needs a manual review: the automated domain check (see Preferences, "Target
    companies") holds back a job whose resolved company domain does not appear in the posting.

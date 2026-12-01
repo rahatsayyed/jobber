@@ -1,0 +1,7 @@
+{
+  "home": ["Exampleland"],
+  "targets": ["Examplestan", "Sampleton"],
+  "home_onsite": ["Example City", "Sample Town"],
+  "remote": true,
+  "remote_anywhere": true
+}

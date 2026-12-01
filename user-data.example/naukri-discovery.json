@@ -1,0 +1,16 @@
+{
+  "searches": [
+    {
+      "name": "software-engineer-home",
+      "query": "software engineer",
+      "location": "example-country",
+      "limit": 20
+    },
+    {
+      "name": "remote-software-engineer",
+      "query": "remote software engineer",
+      "location": "example-country",
+      "limit": 20
+    }
+  ]
+}

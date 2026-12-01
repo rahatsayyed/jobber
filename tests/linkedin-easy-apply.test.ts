@@ -40,10 +40,10 @@ function setup(o: { env?: Record<string, string>; answers?: object; resume?: boo
   const ans = path.join(root, 'answers.json');
   const prof = path.join(root, 'profile.json');
   writeFileSync(ans, JSON.stringify(o.answers ?? { phone: '+91 90000 00000', years_experience: 3, authorized_to_work: true, custom: { 'are you comfortable working remotely?': true, ...(o.custom ?? {}) } }));
-  writeFileSync(prof, JSON.stringify({ name: 'Rahat Sayyed', email: 'rahat@example.test', phone: '+91 90000 00000' }));
+  writeFileSync(prof, JSON.stringify({ name: 'Jane Doe', email: 'jane@example.test', phone: '+91 90000 00000' }));
   const w = world({
     html: o.html ?? jobPage(), url: JOB_URL, env: { ...ENV, ...(o.env ?? {}) }, seed: false,
-    attach: { root, resumeName: () => 'Rahat Sayyed' },
+    attach: { root, resumeName: () => 'Jane Doe' },
     easyApply: { answers: () => loadAnswerBook({ answersPath: ans, profilePath: prof }) },
   });
   worlds.push(w);
@@ -98,7 +98,7 @@ describe('arm kind easy_apply', () => {
   it('arms with a job id only, opens the page from SQLite and returns the resume name, never a path', async () => {
     const { w } = setup();
     const r = await w.arm({ kind: 'easy_apply', job_id: JOB });
-    expect(r).toMatchObject({ status: 'armed', class: 'linkedin_easy_apply', dry_run: false, attachment: { name: 'Rahat-Sayyed-Resume.pdf' } });
+    expect(r).toMatchObject({ status: 'armed', class: 'linkedin_easy_apply', dry_run: false, attachment: { name: 'Jane-Doe-Resume.pdf' } });
     expect(JSON.stringify(r)).not.toContain('renderer');
     expect(w.page.log.filter((l) => l.startsWith('goto'))).toEqual([`goto ${JOB_URL}`]);
     expect(countSince(w.db, 'linkedin_profile_view', new Date(0))).toBe(1);
@@ -385,14 +385,14 @@ describe('director: step dialogs are read and decided, not parked on a fixed all
 
   it('a resume step with an already selected resume and no upload control parks (a saved CV never went through the fact gate)', async () => {
     const { w } = await open();
-    w.page.setHtml(dlg('<p>Resume</p><p>Be sure to include an updated resume</p><input type="radio" name="cv" checked><span>Rahat Sayyed Resume.pdf</span><footer><button>Next</button></footer>'));
+    w.page.setHtml(dlg('<p>Resume</p><p>Be sure to include an updated resume</p><input type="radio" name="cv" checked><span>Jane Doe Resume.pdf</span><footer><button>Next</button></footer>'));
     expect(await w.engine.easyApplyFill()).toMatchObject({ ok: false, code: 'needs_owner', detail: { park: 'resume_control_missing' } });
   });
 
   it('REGRESSION: an older saved file whose name squashes to ours does not count as our upload (the upload must still be attempted)', async () => {
     const { w } = await open();
-    // seen live: LinkedIn lists "Rahat_Sayyed_Resume.pdf" (2025) and our generic name is "Rahat-Sayyed-Resume.pdf"; the old code took the old file for ours and skipped the upload
-    w.page.setHtml(dlg('<p>Resume</p><p>Select or upload a resume</p><input type="radio" name="cv" checked><span>Resume - Old Saved CV.pdf</span><input type="radio" name="cv"><span>Rahat_Sayyed_Resume.pdf</span><button>Upload resume</button><footer><button>Next</button></footer>'));
+    // seen live: LinkedIn lists "Jane_Doe_Resume.pdf" (2025) and our generic name is "Jane-Doe-Resume.pdf"; the old code took the old file for ours and skipped the upload
+    w.page.setHtml(dlg('<p>Resume</p><p>Select or upload a resume</p><input type="radio" name="cv" checked><span>Resume - Old Saved CV.pdf</span><input type="radio" name="cv"><span>Jane_Doe_Resume.pdf</span><button>Upload resume</button><footer><button>Next</button></footer>'));
     const r = await w.engine.easyApplyFill();
     // the fake page cannot attach a file, so the attempt fails; the point is that it is made instead of reporting "already attached"
     expect(r).toMatchObject({ ok: false, code: 'needs_owner' });
@@ -409,7 +409,7 @@ describe('director: step dialogs are read and decided, not parked on a fixed all
 
   it('a review page that shows a same-named file but no upload of this application parks, and one that lists no file at all passes', async () => {
     const { w } = await open();
-    w.page.setHtml(dlg('<p>Review your application</p><p>Resume</p><span>Rahat Sayyed Resume.pdf</span><footer><button>Submit application</button></footer>'));
+    w.page.setHtml(dlg('<p>Review your application</p><p>Resume</p><span>Jane Doe Resume.pdf</span><footer><button>Submit application</button></footer>'));
     expect(await w.engine.easyApplyFill()).toMatchObject({ ok: false, code: 'needs_owner', detail: { park: 'resume_mismatch' } });
     const o2 = await open();
     o2.w.page.setHtml(dlg('<p>Review your application</p><p>Contact info</p><footer><button>Submit application</button></footer>'));

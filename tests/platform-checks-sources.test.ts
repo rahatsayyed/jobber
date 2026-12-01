@@ -16,7 +16,7 @@ async function run(id: string, root: string, env: NodeJS.ProcessEnv = {}, db: Re
   return (await runChecks([check], ctxFor(root, env)))[0]!.result;
 }
 const goodRoot = (portals = PORTALS('greenhouse')) => {
-  const root = tempRoot({ 'config/portals.json': portals });
+  const root = tempRoot({ 'user-data/portals.json': portals });
   copyFromRepo(root, ['config/platforms.json']);
   return root;
 };
@@ -29,7 +29,7 @@ describe('source_status', () => {
   });
 
   it('fails when the registry is invalid', async () => {
-    const root = tempRoot({ 'config/platforms.json': '{ not json', 'config/portals.json': PORTALS('greenhouse') });
+    const root = tempRoot({ 'config/platforms.json': '{ not json', 'user-data/portals.json': PORTALS('greenhouse') });
     expect((await run('source_status', root)).status).toBe('fail');
   });
 

@@ -19,8 +19,8 @@ const now = () => new Date(Date.UTC(2026, 9, 16, 12, 0, clock++));
 
 function setup(over: { keep?: number; files?: Record<string, string>; env?: NodeJS.ProcessEnv; userDataDir?: string } = {}) {
   const fs = memFs({
-    [`${ROOT}/config/portals.json`]: fx('portals.json'),
-    [`${ROOT}/config/target-regions.json`]: fx('target-regions.json'),
+    [`${ROOT}/user-data/portals.json`]: fx('portals.json'),
+    [`${ROOT}/user-data/target-regions.json`]: fx('target-regions.json'),
     [`${ROOT}/config/replies.json`]: fx('replies.json'),
     [`${ROOT}/config/deal-breakers.json`]: fx('deal-breakers.json'),
     [`${UD}/languages.json`]: fx('languages.json'),
@@ -88,9 +88,9 @@ describe('read, list and path safety', () => {
     expect(store.read('languages').exists).toBe(true);
   });
 
-  it('linkedin-discovery resolves to config/linkedin-discovery.json', () => {
+  it('linkedin-discovery resolves to user-data/linkedin-discovery.json', () => {
     const { store } = setup();
-    expect(store.pathOf('linkedin-discovery')).toBe('/proj/config/linkedin-discovery.json');
+    expect(store.pathOf('linkedin-discovery')).toBe('/proj/user-data/linkedin-discovery.json');
   });
 
   it('list summarizes every registry entry', () => {
@@ -315,10 +315,10 @@ describe('user-data realpath and file modes', () => {
     expect(fs.modeOf(`${ROOT}/config/replies.json`)).toBe(0o600);
     const t = fx('replies.json');
     const s2 = createJsonStore({ fs, root: ROOT, userDataDir: UD, backupDir: BK, keep: 10, now });
-    fs.put(`${ROOT}/config/linkedin-discovery.json`, '{}', 0o640);
-    const d = JSON.stringify({ jobs: [], posts: [] });
-    s2.apply(s2.plan('linkedin-discovery', d, s2.read('linkedin-discovery').etag), d);
-    expect(fs.modeOf(`${ROOT}/config/linkedin-discovery.json`)).toBe(0o640);
+    fs.put(`${ROOT}/config/deal-breakers.json`, '{}', 0o640);
+    const d = JSON.stringify({ keywords: ['unpaid'] });
+    s2.apply(s2.plan('deal-breakers', d, s2.read('deal-breakers').etag), d);
+    expect(fs.modeOf(`${ROOT}/config/deal-breakers.json`)).toBe(0o640);
     expect(t).toBeTruthy();
     const f2 = memFs({ '/proj/config/x': '' });
     const s3 = createJsonStore({ fs: f2, root: ROOT, userDataDir: UD, backupDir: BK, keep: 10, now });

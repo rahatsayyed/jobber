@@ -205,8 +205,8 @@ describe('config-files', () => {
     full: { extends: 'outreach_send', allow: ['mcp__gmail'] },
   });
   const good: F = {
-    [`${R}/config/target-regions.json`]: { text: JSON.stringify({ home: ['India'], targets: [] }) },
-    [`${R}/config/portals.json`]: { text: JSON.stringify({ tracked_companies: [] }) },
+    [`${R}/user-data/target-regions.json`]: { text: JSON.stringify({ home: ['India'], targets: [] }) },
+    [`${R}/user-data/portals.json`]: { text: JSON.stringify({ tracked_companies: [] }) },
     [`${R}/config/permission-sets.json`]: { text: sets },
   };
   it('passes', async () => {
@@ -214,7 +214,7 @@ describe('config-files', () => {
   });
   it('invalid JSON fails naming the file only', async () => {
     const r = await one('config-files', makeCtx({
-      files: { ...good, [`${R}/config/portals.json`]: { text: '{ secret-garbage' } },
+      files: { ...good, [`${R}/user-data/portals.json`]: { text: '{ secret-garbage' } },
     }));
     expect(r.status).toBe('fail');
     expect(r.detail).toContain('portals.json');
@@ -222,7 +222,7 @@ describe('config-files', () => {
   });
   it('wrong shape fails', async () => {
     const r = await one('config-files', makeCtx({
-      files: { ...good, [`${R}/config/target-regions.json`]: { text: '{"home":"x"}' } },
+      files: { ...good, [`${R}/user-data/target-regions.json`]: { text: '{"home":"x"}' } },
     }));
     expect(r.status).toBe('fail');
   });
@@ -388,7 +388,7 @@ describe('no secret leaks', () => {
         [`${R}/user-data/resume.json`]: { text: 'sk-planted-secret' },
         [`${R}/user-data/profile.json`]: { text: 'sk-planted-secret' },
         [`${R}/user-data/languages.json`]: { text: 'sk-planted-secret' },
-        [`${R}/config/portals.json`]: { text: 'sk-planted-secret' },
+        [`${R}/user-data/portals.json`]: { text: 'sk-planted-secret' },
         [`${R}/.mcp.json`]: { text: 'sk-planted-secret' },
         [`${R}/.claude/settings.json`]: { text: 'sk-planted-secret' },
       },

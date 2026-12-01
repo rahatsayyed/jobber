@@ -6,6 +6,9 @@ import { DEFAULT_TARGET_REGIONS, loadTargetRegionsStatus, type TargetRegions } f
 import { findRestriction, isRemotePosting } from '../src/remotePolicy.js';
 import { loadPortals, locationAllowed } from '../src/sources/boards/filters.js';
 
+const PREFS_PORTALS = 'tests/fixtures/prefs/portals.json';
+const PREFS_REGIONS = 'tests/fixtures/prefs/target-regions.json';
+
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const lfOff = { allow: ['india', 'bengaluru'], global: ['remote', 'anywhere', 'worldwide', 'global'] };
 const lfOn = { ...lfOff, remote_anywhere: true };
@@ -88,14 +91,14 @@ describe('board location filter with remote_anywhere', () => {
   });
 });
 
-describe('shipped config: both flags are on and stay in step', () => {
+describe('prefs fixtures: both flags are on and stay in step', () => {
   it('portals.json location_filter.remote_anywhere equals target-regions.json remote_anywhere, both true', () => {
-    const portals = loadPortals().config!.location_filter;
-    const tr = loadTargetRegionsStatus().config!;
+    const portals = loadPortals(PREFS_PORTALS).config!.location_filter;
+    const tr = loadTargetRegionsStatus(PREFS_REGIONS).config!;
     expect(portals.remote_anywhere).toBe(true);
     expect(tr.remote_anywhere).toBe(true);
-    expect(JSON.parse(readFileSync(path.join(root, 'config', 'target-regions.json'), 'utf8')).remote_anywhere).toBe(true);
-    expect(JSON.parse(readFileSync(path.join(root, 'config', 'portals.json'), 'utf8')).location_filter.remote_anywhere).toBe(true);
+    expect(JSON.parse(readFileSync(PREFS_REGIONS, 'utf8')).remote_anywhere).toBe(true);
+    expect(JSON.parse(readFileSync(PREFS_PORTALS, 'utf8')).location_filter.remote_anywhere).toBe(true);
     expect(locationAllowed(['Remote, Brazil'], true, portals)).toBe(true);
     expect(locationAllowed(['Remote, US only'], true, portals)).toBe(false);
   });

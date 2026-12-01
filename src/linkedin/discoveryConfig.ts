@@ -1,9 +1,10 @@
-// Named LinkedIn discovery searches (config/linkedin-discovery.json). The typed tools take only a
+// Named LinkedIn discovery searches (user-data/linkedin-discovery.json). The typed tools take only a
 // search NAME; the URL is built here from the structured definition, never from model input.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { userConfigPath } from '../lib/userData.js';
 
 export const SEARCH_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,48}$/;
 const name = z.string().regex(SEARCH_NAME_RE);
@@ -42,7 +43,7 @@ const EXPERIENCE_CODES: Record<(typeof EXPERIENCE)[number], string> = {
 };
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-export const DISCOVERY_CONFIG_PATH = path.join(projectRoot, 'config', 'linkedin-discovery.json');
+export const DISCOVERY_CONFIG_PATH = userConfigPath('linkedin-discovery.json');
 
 /** Parse and validate; a missing or invalid file yields an empty config (the tools then report unknown_search). */
 export function loadDiscoveryConfig(file: string = DISCOVERY_CONFIG_PATH): DiscoveryConfig {

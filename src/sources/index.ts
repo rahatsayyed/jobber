@@ -14,7 +14,7 @@ export interface FetchParams {
 /**
  * Runs every source through the script-first runner (src/sources/runner.ts). One failing source contributes no jobs and an error
  * outcome (redacted, logged to stderr) instead of losing every other source. `outcomes` feeds the per-source status (src/sources/status.ts).
- * Boards ignore role/location on purpose: only the filters in config/portals.json apply to them.
+ * Boards ignore role/location on purpose: only the filters in user-data/portals.json apply to them.
  */
 export async function fetchAllJobsDetailed(params: FetchParams): Promise<{ jobs: Job[]; outcomes: SourceOutcome[] }> {
   const { jobs, outcomes } = await runScriptSources(params.db ?? null, { role: params.role, location: params.location, isKnown: params.isKnown });

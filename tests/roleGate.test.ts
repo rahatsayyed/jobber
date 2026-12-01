@@ -11,7 +11,7 @@ const cfg = loadRoleGateConfig();
 const role = (title: string, description = '') => checkRole({ title, description }, cfg.config);
 
 describe('role gate config', () => {
-  it('the shipped config/role-families.json is valid', () => {
+  it('the shipped user-data/role-families.json is valid', () => {
     expect(cfg.source).toBe('file');
     expect(cfg.invalid).toBeUndefined();
   });

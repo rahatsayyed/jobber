@@ -1,4 +1,4 @@
-// Typed Wellfound discovery: one NAMED search from config/wellfound-discovery.json. The model supplies only
+// Typed Wellfound discovery: one NAMED search from the wellfound discovery config. The model supplies only
 // the name; the URL is built in code. New jobs are persisted in code (source `wellfound`, ids
 // `wellfound:<id>`). Same flow as src/naukri/discover.ts: halt, daily ceiling, page read, classifier screen
 // of the card text, dry run, then optional detail pages (capped by the quota) for cards without a
@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type BetterSqlite3 from 'better-sqlite3';
 import { z } from 'zod';
+import { userConfigPath } from '../lib/userData.js';
 import { isSeen, saveJob, type Job } from '../db.js';
 import { companyKey, titleIdentityKey } from '../reposts.js';
 import { pickCompany, type CompanyHints } from './company.js';
@@ -35,7 +36,7 @@ export type WellfoundSearchDef = z.infer<typeof searchDef>;
 export type WellfoundDiscoveryConfig = z.infer<typeof configSchema>;
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-export const WELLFOUND_DISCOVERY_CONFIG_PATH = path.join(projectRoot, 'config', 'wellfound-discovery.json');
+export const WELLFOUND_DISCOVERY_CONFIG_PATH = userConfigPath('wellfound-discovery.json');
 
 /** Parse and validate; a missing or invalid file yields no searches (the tool then reports unknown_search). */
 export function loadWellfoundDiscoveryConfig(file: string = WELLFOUND_DISCOVERY_CONFIG_PATH): WellfoundDiscoveryConfig {

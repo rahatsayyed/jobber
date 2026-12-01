@@ -30,7 +30,7 @@ flowchart LR
     MD["code tick every 30 s, then one work item per email typed into the mail window: mail-operator"]
   end
   subgraph SRC["Job sources"]
-    S1["Boards, APIs, feeds: config/platforms.json, config/portals.json"]
+    S1["Boards, APIs, feeds: config/platforms.json, user-data/portals.json"]
   end
   subgraph MCP["MCP servers"]
     M1["job-fetch: source status, search"]
@@ -139,7 +139,7 @@ the wakes, one work item per email in the `mail` window with random spacing insi
 | Run profiles | `config/run-profiles.json`, `scripts/run-claude.ts` | Exact tool names, allowlisted child env. |
 | Permission sets | `config/permission-sets.json`, `scripts/permissions.ts` | Written to the git-ignored `.claude/settings.local.json`. |
 | Hooks | `.claude/hooks/`, `.claude/settings.json` | tool-allowlist, kill-switch, block-outside-project, prompt-secret-guard. |
-| Sources | `config/platforms.json`, `config/portals.json`, `src/sources/` | Registry, script providers, runner, generated providers. See [sources-and-platforms.md](sources-and-platforms.md). |
+| Sources | `config/platforms.json`, `user-data/portals.json`, `src/sources/` | Registry, script providers, runner, generated providers. See [sources-and-platforms.md](sources-and-platforms.md). |
 | Search layer | `src/search/` | Cache, browser dork, Serper under budget; used for contact finding and the scout. |
 | Browser apply and scout | `src/applier/`, `src/apply/`, `src/scout/`, `src/webcore/` | Typed tools, recipes, answer book, caps. See [apply.md](apply.md). |
 | Layout memory | `src/layout/`, `scripts/layout.ts` | See [layout-memory.md](layout-memory.md). |
@@ -175,11 +175,11 @@ Start with `npm run doctor` and `npm run status -- health`, then use the row tha
 
 | Symptom or subsystem | First look | Second look | Doc |
 |---|---|---|---|
-| No new jobs found | `npm run status -- sources`, `config/portals.json`, `config/platforms.json` | `npx tsx scripts/check-portal.ts` for the slug, `src/sources/` | [sources-and-platforms.md](sources-and-platforms.md) |
+| No new jobs found | `npm run status -- sources`, `user-data/portals.json`, `config/platforms.json` | `npx tsx scripts/check-portal.ts` for the slug, `src/sources/` | [sources-and-platforms.md](sources-and-platforms.md) |
 | A source is failing, flaky or on fallback | `npm run status -- sources` | `src/sources/runner.ts`, `.claude/agents/source-operator.md` | [sources-and-platforms.md](sources-and-platforms.md) |
 | Outreach for a source is held | `npm run providers -- list` | `src/sources/generated/store.ts` | [sources-and-platforms.md](sources-and-platforms.md) |
-| Board slug dead or portals file malformed | `config/portals.json` | `scripts/check-portal.ts` | [config-reference.md](config-reference.md) |
-| All jobs excluded | `config/deal-breakers.json`, `config/target-regions.json` | `src/remotePolicy.ts`, `src/mcp/gates.ts` | [config-reference.md](config-reference.md) |
+| Board slug dead or portals file malformed | `user-data/portals.json` | `scripts/check-portal.ts` | [config-reference.md](config-reference.md) |
+| All jobs excluded | `config/deal-breakers.json`, `user-data/target-regions.json` | `src/remotePolicy.ts`, `src/mcp/gates.ts` | [config-reference.md](config-reference.md) |
 | Everything scores below threshold | `.claude/agents/matcher.md` | `src/mcp/db.ts` (`save_match_result` caps) | [operations.md](operations.md) |
 | No contacts found | `.claude/agents/contact-finder.md` | `src/mcp/contacts.ts`, `src/search/` | [api-keys.md](api-keys.md) |
 | Email not sent | `npm run status -- limits` | `.claude/agents/mail-operator.md`, `.claude/hooks/kill-switch.cjs` | [operations.md](operations.md) |

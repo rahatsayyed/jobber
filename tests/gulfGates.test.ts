@@ -8,18 +8,21 @@ import { languageGate, type LanguageConfig } from '../src/languageGate.js';
 import { hardStops, type Requirement } from '../src/score.js';
 import { loadPortals, locationAllowed } from '../src/sources/boards/filters.js';
 
+const PREFS_PORTALS = 'tests/fixtures/prefs/portals.json';
+const PREFS_REGIONS = 'tests/fixtures/prefs/target-regions.json';
+
 const english = [{ language: 'English', level: 'fluent' as const }];
 const req = (r: string, over: Partial<Requirement> = {}): Requirement =>
   ({ req: r, importance: 'critical', evidence: 'stated', jd_quote: null, match: 'missing', category: 'other', ...over });
 const regions = DEFAULT_TARGET_REGIONS;
 
 describe('target regions config', () => {
-  it('the shipped config/target-regions.json equals the built-in defaults, and every Gulf term is accepted by the portals.json location filter', () => {
-    const file = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'config', 'target-regions.json');
+  it('the prefs fixture target-regions.json equals the built-in defaults, and every Gulf term is accepted by the portals.json location filter', () => {
+    const file = PREFS_REGIONS;
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ home: ['India'], targets: GULF_TERMS, home_onsite: DEFAULT_HOME_ONSITE, remote: true, remote_anywhere: true });
     // the shipped file differs from the built-in defaults only in remote_anywhere (shipped true, default false)
     expect(loadTargetRegionsStatus(file)).toEqual({ config: { ...DEFAULT_TARGET_REGIONS, remote_anywhere: true } });
-    const { config } = loadPortals();
+    const { config } = loadPortals(PREFS_PORTALS);
     for (const t of GULF_TERMS) expect(locationAllowed([t], false, config!.location_filter)).toBe(true);
   });
   it('a missing file means the defaults; an invalid file is reported, never silently replaced', () => {

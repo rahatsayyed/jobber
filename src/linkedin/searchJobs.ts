@@ -1,4 +1,4 @@
-// Typed discovery: one NAMED LinkedIn jobs search from config/linkedin-discovery.json. The model
+// Typed discovery: one NAMED LinkedIn jobs search from user-data/linkedin-discovery.json. The model
 // supplies only the name; the URL is built in code. New jobs are persisted in code (source
 // `linkedin-jobs`); the result carries counts and new job ids, never page text.
 //

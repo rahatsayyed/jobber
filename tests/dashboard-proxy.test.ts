@@ -32,11 +32,11 @@ describe('Next dashboard API proxy', () => {
     process.env.JOBBER_API_ORIGIN = 'http://127.0.0.1:8788';
     global.fetch = vi.fn(async () => new Response('%PDF-1.4', {
       status: 200,
-      headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="Rahat-Sayyed-Resume.pdf"', 'X-Secret': 'no' },
+      headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="Jane-Doe-Resume.pdf"', 'X-Secret': 'no' },
     })) as typeof fetch;
     const response = await proxyDashboardRequest(new Request('http://127.0.0.1:8787/api/manual-apply/3/resume'), ['api', 'manual-apply', '3', 'resume']);
     expect(response.headers.get('content-type')).toBe('application/pdf');
-    expect(response.headers.get('content-disposition')).toBe('attachment; filename="Rahat-Sayyed-Resume.pdf"');
+    expect(response.headers.get('content-disposition')).toBe('attachment; filename="Jane-Doe-Resume.pdf"');
     expect(response.headers.get('x-secret')).toBeNull();
     expect(await response.text()).toBe('%PDF-1.4');
   });

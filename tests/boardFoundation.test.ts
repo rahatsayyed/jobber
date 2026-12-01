@@ -72,7 +72,7 @@ describe('loadPortals vendor fields', () => {
       { ...base, name: 'B', ats: 'ashby', slug: 'b' },
     ]));
     expect(config?.tracked_companies.map((c) => c.slug)).toEqual(['b']);
-    expect(warnings).toEqual(['config/portals.json: tracked_companies[0] (A) skipped: max_detail must be an integer from 1 to 100']);
+    expect(warnings).toEqual(['user-data/portals.json: tracked_companies[0] (A) skipped: max_detail must be an integer from 1 to 100']);
   });
 });
 

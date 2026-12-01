@@ -38,7 +38,7 @@ export interface ManualApplyRoute { method: 'GET' | 'POST'; pattern: string; fn:
 
 export interface ManualApplyWebItem {
   id: number; job_id: string; title: string; company: string; platform: string; open_url: string;
-  /** The generic download name (Rahat-Sayyed-Resume.pdf) when a tailored resume file is available now, else null. Never a disk path. */
+  /** The generic download name (Jane-Doe-Resume.pdf) when a tailored resume file is available now, else null. Never a disk path. */
   resume_pdf: string | null;
   /** Same-origin API URL that streams the PDF, or null. */
   resume_download: string | null;

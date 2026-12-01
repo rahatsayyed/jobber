@@ -34,7 +34,7 @@ export interface Step {
   /** Sending steps only: the quota split into the quotas of separate sequential Agent calls (see `CHUNK_SIZE`); the calls sum to `quota`. */
   chunks?: number[];
 }
-/** Names of the searches the discover tasks may run: LinkedIn from config/linkedin-discovery.json, Naukri (`naukri`) from config/naukri-discovery.json. */
+/** Names of the searches the discover tasks may run: LinkedIn from user-data/linkedin-discovery.json, Naukri (`naukri`) from user-data/naukri-discovery.json. */
 export interface DiscoverSearches { jobs: string[]; posts: string[]; naukri?: string[]; wellfound?: string[] }
 /** `quota` of a LinkedIn discover task is the number of searches it may run this wake; of a Naukri one, the job pages it may open for descriptions. `searches` names them. */
 export interface OperatorTask { kind: TaskKind; quota: number; searches?: DiscoverSearches }

@@ -67,7 +67,7 @@ describe('buildConfigView', () => {
     const reads: string[] = [];
     const files: Record<string, string> = {
       '.env.example': 'FX_MAX_PER_DAY=60\nFX_API_KEY=\n# comment\nFOO=1\n',
-      'config/portals.json': JSON.stringify({ tracked_companies: [1, 2, 3], enabled: true, n: 4, s: 'secretish', o: { a: 1 } }),
+      'config/deal-breakers.json': JSON.stringify({ keywords: [1, 2, 3], enabled: true, n: 4, s: 'secretish', o: { a: 1 } }),
     };
     const v = buildConfigView({
       root: 'ROOT',
@@ -84,8 +84,8 @@ describe('buildConfigView', () => {
     expect(v.env.find((e) => e.name === 'FX_MAX_PER_DAY')?.value).toBe('70');
     expect(v.env.find((e) => e.name === 'FX_API_KEY')).toMatchObject({ value: 'set', masked: true });
     expect(v.env.find((e) => e.name === 'FOO')?.value).toBe('set');
-    const p = v.files.find((f) => f.path === 'config/portals.json')!;
-    expect(p.summary).toMatchObject({ tracked_companies: 3, enabled: true, n: 4 });
+    const p = v.files.find((f) => f.path === 'config/deal-breakers.json')!;
+    expect(p.summary).toMatchObject({ keywords: 3, enabled: true, n: 4 });
     expect(JSON.stringify(p.summary)).not.toContain('secretish');
     expect(v.files.find((f) => f.path === 'config/replies.json')?.summary).toEqual({ missing: true });
     expect(v.halts).toBe(snapshot.halts);

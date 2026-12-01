@@ -33,7 +33,7 @@ describe('statsToOutcomes', () => {
   it('groups board stats and errors by vendor, unattributed errors go to portals', () => {
     const o = statsToOutcomes(
       [{ company: 'A', ats: 'greenhouse', fetched: 6, kept: 2 }, { company: 'B', ats: 'greenhouse', fetched: 4, kept: 1 }],
-      ['greenhouse bad: HTTP 500', 'config/portals.json: tracked_companies[0] skipped: unknown ats'],
+      ['greenhouse bad: HTTP 500', 'user-data/portals.json: tracked_companies[0] skipped: unknown ats'],
     );
     const gh = o.find((x) => x.id === 'greenhouse')!;
     expect(gh).toMatchObject({ fetched: 10, kept: 3 });

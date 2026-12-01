@@ -821,7 +821,7 @@ export function naukriSearch(
 }
 
 /**
- * Typed discovery: runs ONE named search from config/naukri-discovery.json on the open session and persists the
+ * Typed discovery: runs ONE named search from user-data/naukri-discovery.json on the open session and persists the
  * new jobs in code. Page text never reaches the result (counts and job ids only). Needs naukri_open first.
  */
 export function naukriDiscover(
@@ -1240,7 +1240,7 @@ server.registerTool(
   'naukri_discover',
   {
     description:
-      'Runs ONE named job search from config/naukri-discovery.json on the open session and saves new jobs in code (source naukri). ' +
+      'Runs ONE named job search from user-data/naukri-discovery.json on the open session and saves new jobs in code (source naukri). ' +
       'You supply only the search name; the URL is built in code. Description-less cards get their job page read, at most detail_quota pages ' +
       '(max 10). Needs naukri_open first. Returns {status: ok|dry_run|halted|failed, code, fetched, new, skipped, seen, details, job_ids}; never page text.',
     inputSchema: { search: z.string().max(49), detail_quota: z.number().int().min(0).max(10).optional() },

@@ -12,6 +12,11 @@ import {
 } from '../src/mcp/wellfound.js';
 import { openDb, saveJob } from '../src/db.js';
 import { IntentStore } from '../src/browserctl/intent.js';
+import { loadWellfoundDiscoveryConfig } from '../src/wellfound/discover.js';
+import { buildSearchUrl } from '../src/wellfound/url.js';
+
+// The first configured search (user-data, else the example): these tests do not depend on its role or location.
+const SEARCH = loadWellfoundDiscoveryConfig().searches[0];
 import { loadLayoutConfig } from '../src/layout/config.js';
 import { loadOutreachConfig } from '../src/outreach/config.js';
 import { haltPlatform } from '../src/outreach/limits.js';
@@ -361,29 +366,29 @@ describe('discover, inbox, thread and layout', () => {
     const h = world();
     const d = deps(h);
     await wellfoundOpen({ url: 'https://wellfound.com/' }, d);
-    const out = JSON.parse(await wellfoundDiscover({ search: 'full-stack-react-india-remote', detail_quota: 0 }, d));
+    const out = JSON.parse(await wellfoundDiscover({ search: SEARCH.name, detail_quota: 0 }, d));
     expect(out).toMatchObject({ status: 'ok', code: 'saved', fetched: 2, new: 2, job_ids: ['wellfound:3187001', 'wellfound:3187002'] });
     expect(JSON.stringify(out)).not.toMatch(/React Engineer|Acme/);
     expect(d.db.prepare("SELECT source FROM jobs WHERE id = 'wellfound:3187001'").get()).toMatchObject({ source: 'wellfound' });
-    expect(h.gotos).toContain('https://wellfound.com/role/l/full-stack-engineer/india?remote=true');
+    expect(h.gotos).toContain(buildSearchUrl(SEARCH.role, SEARCH.location, SEARCH.remote));
   });
 
   it('discover needs a session, a known search name and an open halt gate', async () => {
     const h = world();
     const d = deps(h);
-    expect(JSON.parse(await wellfoundDiscover({ search: 'full-stack-react-india-remote' }, d))).toMatchObject({ status: 'no_session' });
+    expect(JSON.parse(await wellfoundDiscover({ search: SEARCH.name }, d))).toMatchObject({ status: 'no_session' });
     await wellfoundOpen({ url: 'https://wellfound.com/' }, d);
     expect(JSON.parse(await wellfoundDiscover({ search: 'nope' }, d))).toMatchObject({ status: 'failed', code: 'unknown_search' });
     expect(JSON.parse(await wellfoundDiscover({ search: '../../etc' }, d))).toMatchObject({ code: 'unknown_search' });
     haltPlatform(d.db, 'wellfound', 'test', NOW());
-    expect(JSON.parse(await wellfoundDiscover({ search: 'full-stack-react-india-remote' }, d))).toMatchObject({ status: 'halted' });
+    expect(JSON.parse(await wellfoundDiscover({ search: SEARCH.name }, d))).toMatchObject({ status: 'halted' });
   });
 
   it('discover stops at the login wall', async () => {
     const h = world({ loggedOut: true });
     const d = deps(h);
     await wellfoundOpen({ url: 'https://wellfound.com/' }, d);
-    const out = JSON.parse(await wellfoundDiscover({ search: 'full-stack-react-india-remote' }, d));
+    const out = JSON.parse(await wellfoundDiscover({ search: SEARCH.name }, d));
     expect(out).toMatchObject({ status: 'failed', code: 'login_required' });
     expect(d.db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE source = 'wellfound'").get()).toMatchObject({ n: 0 });
   });

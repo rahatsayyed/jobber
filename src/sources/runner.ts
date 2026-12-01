@@ -34,7 +34,7 @@ export interface RunOptions {
   role: string;
   location?: string;
   isKnown?: (id: string) => boolean;
-  /** config/portals.json override (tests). */
+  /** user-data/portals.json override (tests). */
   portalsPath?: string;
   /** config/platforms.json override (tests). */
   registryPath?: string;
@@ -103,7 +103,7 @@ export async function runScriptSources(db: Db | null, opts: RunOptions): Promise
   const prevOf = (id: string): Prev | undefined => (db ? (db.prepare('SELECT kept, streak_fail, shape_hash FROM platform_status WHERE id = ?').get(id) as Prev | undefined) : undefined);
   const timeoutMs = opts.providerTimeoutMs ?? DEFAULT_PROVIDER_TIMEOUT_MS;
 
-  // Freshness (opt-in, config/portals.json max_posting_age_days): API/feed jobs with a date older than the limit are dropped; undated pass.
+  // Freshness (opt-in, user-data/portals.json max_posting_age_days): API/feed jobs with a date older than the limit are dropped; undated pass.
   const maxAge = loadPortals(opts.portalsPath).config?.max_posting_age_days;
   const fresh = <T extends Job>(list: T[]): T[] => (maxAge === undefined ? list : list.filter((j) => !postingTooOld(j.posted_at, maxAge)));
 

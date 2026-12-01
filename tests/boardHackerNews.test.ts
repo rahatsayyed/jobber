@@ -133,9 +133,9 @@ describe('aggregators config', () => {
   it('reports unknown aggregators, bad shapes and bad fields as warnings and keeps the rest', () => {
     const r = cfg({ nope: { enabled: true }, hackernews: 5 });
     expect(r.config?.tracked_companies).toEqual([]);
-    expect(r.warnings).toEqual(['config/portals.json: aggregators.nope skipped: unknown aggregator', 'config/portals.json: aggregators.hackernews skipped: must be an object']);
-    expect(cfg('x').warnings).toEqual(['config/portals.json: aggregators must be an object, ignored']);
-    expect(cfg({ hackernews: { enabled: true, max_pages: 99 } }).warnings).toEqual(['config/portals.json: aggregators.hackernews skipped: max_pages must be an integer from 1 to 50']);
+    expect(r.warnings).toEqual(['user-data/portals.json: aggregators.nope skipped: unknown aggregator', 'user-data/portals.json: aggregators.hackernews skipped: must be an object']);
+    expect(cfg('x').warnings).toEqual(['user-data/portals.json: aggregators must be an object, ignored']);
+    expect(cfg({ hackernews: { enabled: true, max_pages: 99 } }).warnings).toEqual(['user-data/portals.json: aggregators.hackernews skipped: max_pages must be an integer from 1 to 50']);
     expect(cfg(undefined).warnings).toEqual([]);
   });
 });

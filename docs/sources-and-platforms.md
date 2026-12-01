@@ -2,7 +2,7 @@
 
 Audience: owner
 Last verified against: 50917c8
-Source files: config/platforms.json, config/portals.json, config/wellfound-discovery.json, config/naukri-discovery.json, src/manual/url.ts, src/manual/ingest.ts, src/manual/platformJob.ts, src/wellfound/discover.ts, src/sources/registry.ts, src/sources/runner.ts, src/sources/status.ts, src/sources/providers/index.ts, src/sources/generated/store.ts, src/sources/generated/spec.ts, src/sources/generated/validate.ts, src/lib/discoverOnly.ts, src/search/index.ts, src/scheduler/pipeline.ts, scripts/providers.ts, scripts/import-career-ops.ts, scripts/check-portal.ts, scripts/status.ts, src/platform/checksSources.ts, .claude/agents/source-operator.md
+Source files: config/platforms.json, user-data/portals.json, user-data/wellfound-discovery.json, user-data/naukri-discovery.json, src/manual/url.ts, src/manual/ingest.ts, src/manual/platformJob.ts, src/wellfound/discover.ts, src/sources/registry.ts, src/sources/runner.ts, src/sources/status.ts, src/sources/providers/index.ts, src/sources/generated/store.ts, src/sources/generated/spec.ts, src/sources/generated/validate.ts, src/lib/discoverOnly.ts, src/search/index.ts, src/scheduler/pipeline.ts, scripts/providers.ts, scripts/import-career-ops.ts, scripts/check-portal.ts, scripts/status.ts, src/platform/checksSources.ts, .claude/agents/source-operator.md
 
 This page explains where Jobber's jobs come from, how to switch a source on, what happens when a
 source breaks, and how generated providers are approved. It does not restate safety rules: those live
@@ -28,12 +28,12 @@ What ships:
 
 | Group | Sources | Shipped state |
 |---|---|---|
-| Company boards (tenants in `config/portals.json`) | Greenhouse, Lever, Ashby, Workable, Recruitee, Personio, SmartRecruiters, Workday | rows enabled; each company is switched on in `config/portals.json` |
+| Company boards (tenants in `user-data/portals.json`) | Greenhouse, Lever, Ashby, Workable, Recruitee, Personio, SmartRecruiters, Workday | rows enabled; each company is switched on in `user-data/portals.json` |
 | Aggregators | Hacker News Who is hiring, Himalayas, We Work Remotely | off |
 | API sources | Remotive, RemoteOK | on (`live_ok`) |
-| Naukri | Naukri search (four named searches in `config/naukri-discovery.json`, a random 2 to 5 second pause between searches) | on (`unverified`) |
+| Naukri | Naukri search (four named searches in `user-data/naukri-discovery.json`, a random 2 to 5 second pause between searches) | on (`unverified`) |
 | LinkedIn (agent tier, run by the `linkedin-operator`) | job search, hiring posts | on (`unverified`) |
-| Wellfound (agent tier, run by the `wellfound-operator`) | named searches from `config/wellfound-discovery.json` | row on (`unverified`), but only planned once you have run `npm run wellfound:login` |
+| Wellfound (agent tier, run by the `wellfound-operator`) | named searches from `user-data/wellfound-discovery.json` | row on (`unverified`), but only planned once you have run `npm run wellfound:login` |
 | Imported feeds | 18 board-wide feeds adapted from career-ops (below) | off |
 
 Wellfound is the third platform next to LinkedIn and Naukri: a logged-in, headless session on your account
@@ -48,7 +48,7 @@ Serper and Hunter are not job sources. They are contact-finding services (see
 
 ## Enabling a source
 
-1. Company boards and aggregators: edit `config/portals.json` (`tracked_companies[].enabled`,
+1. Company boards and aggregators: edit `user-data/portals.json` (`tracked_companies[].enabled`,
    `aggregators.<id>.enabled`; both must be exactly `true`). Check a new slug first:
    `npx tsx scripts/check-portal.ts <ats> <slug>`. Details and the filters are in
    [config-reference.md](config-reference.md).
@@ -59,7 +59,7 @@ Serper and Hunter are not job sources. They are contact-finding services (see
    https `url` and `"enabled": true`. The `source-operator` reads such a site through the `scout`
    tools and saves what it finds under the source `gen:custom`.
 4. Wellfound: run `npm run wellfound:login` (a headed Chrome window for a manual login; it saves
-   `secrets/wellfound-state.json`), edit the search in `config/wellfound-discovery.json` if you want a different role or
+   `secrets/wellfound-state.json`), edit the search in `user-data/wellfound-discovery.json` if you want a different role or
    location, then `npm run doctor` (check `wellfound-session`). Remove the session file to switch Wellfound off.
 5. After the next wake run `npm run status -- sources` and read the row for the source. `npm run doctor` has the checks `source_status`, `search_providers` and `generated_providers`.
 

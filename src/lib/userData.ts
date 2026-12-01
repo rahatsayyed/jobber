@@ -1,4 +1,5 @@
 // src/lib/userData.ts
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,10 +11,32 @@ export const USER_FILES = [
   'profile.json',
   'account.json',
   'reply-facts.json',
+  // Personal preference config (what to hunt for, where, which companies). Read through userConfigPath().
+  'linkedin-discovery.json',
+  'naukri-discovery.json',
+  'wellfound-discovery.json',
+  'target-regions.json',
+  'role-families.json',
+  'portals.json',
+  'portals-seed.json',
 ] as const;
 export type UserFile = (typeof USER_FILES)[number];
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+/**
+ * The file a loader should read for a personal preference config: `user-data/<file>` when it exists,
+ * otherwise the generic template `user-data.example/<file>` (so a fresh clone still runs with neutral values).
+ */
+export function userConfigPath(
+  file: UserFile,
+  env: NodeJS.ProcessEnv = process.env,
+  root: string = projectRoot,
+  exists: (p: string) => boolean = existsSync,
+): string {
+  const real = userDataPath(file, env, root);
+  return exists(real) ? real : path.join(root, 'user-data.example', file);
+}
 
 export function userDataDir(env: NodeJS.ProcessEnv = process.env, root: string = projectRoot): string {
   const override = env.JOBAPPLIER_USER_DATA?.trim();
@@ -38,6 +61,13 @@ export const LEGACY_PATHS: Record<UserFile, string[]> = {
   'profile.json': [],
   'account.json': [],
   'reply-facts.json': [],
+  'linkedin-discovery.json': ['config/linkedin-discovery.json'],
+  'naukri-discovery.json': ['config/naukri-discovery.json'],
+  'wellfound-discovery.json': ['config/wellfound-discovery.json'],
+  'target-regions.json': ['config/target-regions.json'],
+  'role-families.json': ['config/role-families.json'],
+  'portals.json': ['config/portals.json'],
+  'portals-seed.json': ['config/portals-seed.json'],
 };
 
 export interface CopyOp {

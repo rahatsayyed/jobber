@@ -12,7 +12,7 @@ export interface BoardJob extends Job { locations: string[]; remote: boolean }
 
 /** What runBoards hands to a provider so it can spend its request budget wisely (all optional; simple providers ignore it). */
 export interface FetchCtx {
-  /** Title and location prefilter from config/portals.json: providers that pay one request per posting apply it BEFORE asking for details. */
+  /** Title and location prefilter from user-data/portals.json: providers that pay one request per posting apply it BEFORE asking for details. */
   prefilter?: (title: string, locations: string[], remote: boolean) => boolean;
   /** Title-only half of the prefilter, for postings whose location is not known until the detail request. */
   titleOk?: (title: string) => boolean;
@@ -24,7 +24,7 @@ export interface FetchCtx {
   company?: TrackedCompany;
   /** Role and location for the search-style API providers (Remotive, Naukri); boards ignore them. */
   params?: { role: string; location?: string };
-  /** From config/portals.json max_posting_age_days + early_stop_by_age: a date-ordered paginated provider may stop once a whole page is older. */
+  /** From user-data/portals.json max_posting_age_days + early_stop_by_age: a date-ordered paginated provider may stop once a whole page is older. */
   earlyStopAgeDays?: number;
   /** Non-fatal notes (partial results, skipped postings) that end up in board_status errors. */
   warn?: (message: string) => void;

@@ -2,7 +2,7 @@
 // The one file a LinkedIn message may carry: the tailored resume PDF of the latest job tied to the person. CODE resolves it, never the model:
 // touches.job_id (newest first) -> outreach_queue.resume_pdf_path. The path must lie inside <repo>/renderer/automation/ (symlinks resolved),
 // end in .pdf, exist (a missing PDF is re-rendered from resume.html in the same folder) and be at most ATTACH_MAX_BYTES. The file is uploaded
-// under a generic name built from resume.json `name` (Rahat-Sayyed-Resume.pdf), never the on-disk name. No tool accepts a path.
+// under a generic name built from resume.json `name` (Jane-Doe-Resume.pdf), never the on-disk name. No tool accepts a path.
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type BetterSqlite3 from 'better-sqlite3';
@@ -19,7 +19,7 @@ export const ATTACH_KINDS: readonly string[] = ['reply', 'role_ask', 'rapport', 
 export interface ResolvedAttachment {
   /** Absolute path of the PDF (inside renderer/automation). */
   path: string;
-  /** Generic upload name, for example Rahat-Sayyed-Resume.pdf. */
+  /** Generic upload name, for example Jane-Doe-Resume.pdf. */
   name: string;
   bytes: number;
   /** True when the PDF had to be re-rendered from resume.html. */
@@ -41,7 +41,7 @@ export function dmAttachAllowed(env: NodeJS.ProcessEnv): boolean {
   return (env.LINKEDIN_DM_ATTACH_RESUME ?? '').trim().toLowerCase() === 'true';
 }
 
-/** Rahat Sayyed -> Rahat-Sayyed-Resume.pdf. ASCII letters and digits only; an empty or odd name gives Resume.pdf. */
+/** Jane Doe -> Jane-Doe-Resume.pdf. ASCII letters and digits only; an empty or odd name gives Resume.pdf. */
 export function attachmentFileName(fullName: string | null | undefined): string {
   const ascii = String(fullName ?? '')
     .normalize('NFKD')

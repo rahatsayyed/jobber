@@ -146,8 +146,8 @@ describe('settings_exposure', () => {
 
 describe('settings_files', () => {
   const seed = (over: Record<string, string> = {}) => tempRoot({
-    'config/portals.json': fixtureText('portals.json'),
-    'config/target-regions.json': fixtureText('target-regions.json'),
+    'user-data/portals.json': fixtureText('portals.json'),
+    'user-data/target-regions.json': fixtureText('target-regions.json'),
     'config/deal-breakers.json': fixtureText('deal-breakers.json'),
     'config/replies.json': fixtureText('replies.json'),
     'user-data/languages.json': fixtureText('languages.json'),
@@ -170,7 +170,7 @@ describe('settings_files', () => {
   it('reports the count of locally modified config files through git', async () => {
     const root = seed();
     const run2 = (async (cmd: string, args: string[]) =>
-      cmd === 'git' && args[0] === 'status' ? { stdout: ' M config/portals.json\n M config/replies.json\n', code: 0 } : { stdout: '', code: 1 }) as unknown as DoctorContext['run'];
+      cmd === 'git' && args[0] === 'status' ? { stdout: ' M user-data/portals.json\n M config/replies.json\n', code: 0 } : { stdout: '', code: 1 }) as unknown as DoctorContext['run'];
     const r = await run('settings_files', ctxFor(root, {}, { run: run2 }));
     expect(r.detail).toContain('2 committed config file');
   });

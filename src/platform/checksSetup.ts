@@ -7,7 +7,7 @@ import type { Check, CheckResult, DoctorContext } from './doctor.js';
 import { skip } from './doctor.js';
 import { parseEnv } from './envFile.js';
 import { validateSets, type RawSets } from './permissions.js';
-import { userDataDir } from '../lib/userData.js';
+import { userConfigPath, userDataDir, type UserFile } from '../lib/userData.js';
 import { hostStatus } from '../webcore/hostFile.js';
 import { loadHostConfig } from '../webcore/config.js';
 import { LIMITS, validateLimit, validatePairs } from '../setup/limitsCatalog.js';
@@ -247,16 +247,19 @@ export const setupToolingChecks: Check[] = [
     title: 'config/*.json files are well formed',
     async run(ctx) {
       const problems: string[] = [];
-      const checkFile = (name: string, shape: (v: unknown) => boolean) => {
-        const r = readJson(ctx, join(ctx.root, 'config', name));
+      const checkFile = (name: string, shape: (v: unknown) => boolean, personal = false) => {
+        const file = personal
+          ? userConfigPath(name as UserFile, ctx.env, ctx.root, (f) => ctx.fs.exists(f))
+          : join(ctx.root, 'config', name);
+        const r = readJson(ctx, file);
         if (!r.ok) {
           if (!r.missing) problems.push(`${name} is not valid JSON`);
           return;
         }
         if (!shape(r.value)) problems.push(`${name} has the wrong shape`);
       };
-      checkFile('target-regions.json', (v) => isObj(v) && Array.isArray(v.home) && Array.isArray(v.targets));
-      checkFile('portals.json', (v) => isObj(v) && Array.isArray(v.tracked_companies));
+      checkFile('target-regions.json', (v) => isObj(v) && Array.isArray(v.home) && Array.isArray(v.targets), true);
+      checkFile('portals.json', (v) => isObj(v) && Array.isArray(v.tracked_companies), true);
       checkFile('permission-sets.json', (v) => {
         if (!isObj(v)) return false;
         try {
@@ -266,9 +269,10 @@ export const setupToolingChecks: Check[] = [
           return false;
         }
       });
-      for (const name of ['deal-breakers.json', 'replies.json', 'linkedin-discovery.json']) {
+      for (const name of ['deal-breakers.json', 'replies.json']) {
         checkFile(name, (v) => v !== null && typeof v === 'object');
       }
+      checkFile('linkedin-discovery.json', (v) => v !== null && typeof v === 'object', true);
       return problems.length ? fail(problems.join('; '), 'restore the file from git or fix the JSON') : pass('all present config files parse');
     },
   },

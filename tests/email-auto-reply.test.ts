@@ -192,7 +192,7 @@ describe('triage stores the verdict', () => {
 describe('draftEmailReply', () => {
   it('stores one approved reply for a safe ask, and a second try for the same inbound message is refused', () => {
     const w = world();
-    const id = w.inbound('Hi Rahat, what is your expected CTC? And your notice period?');
+    const id = w.inbound('Hi Jane, what is your expected CTC? And your notice period?');
     const r = draftEmailReply(w.db, id, deps());
     expect(r.ok).toBe(true);
     const row = w.db.prepare('SELECT * FROM email_replies').get() as Record<string, any>;

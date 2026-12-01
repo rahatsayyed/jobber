@@ -45,7 +45,7 @@ home IP; Akamai may treat a datacenter/VPS IP harder, so re-run the check from t
   input and output gates, dry run and halt aware). a naukri.com `apply_url` is class `naukri`
   (`classifyApplyUrl`) and is applied to only by the `apply-operator` (`naukri_arm_apply` plus the
   generic ref tools); the scheduled `naukri-operator` runs the `discover` and `search`
-  tasks (named searches, finds jobs, returns counts only; the four named searches are in `config/naukri-discovery.json`,
+  tasks (named searches, finds jobs, returns counts only; the four named searches are in `user-data/naukri-discovery.json`,
   with a random 2 to 5 second pause before every search after the first, and a card the site marks as promoted is saved with `jobs.promoted = 1`, a marker that is a guess no live page has confirmed), the `manual_url` task (`naukri_manual_job` reads an owner-submitted job page and saves it at priority) and the `inbox` task (reads and answers or
   escalates recruiter messages), and never applies. The manual
   Apply click honours dry run and halts and also consumes `naukri_apply`

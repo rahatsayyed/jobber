@@ -60,7 +60,7 @@ export interface DriverDeps {
   lockDeps?: LockDeps;
   control?: Pick<ControlDeps, 'exists' | 'read'>;
   session?: string; // tmux session for wake windows, default 'Jobber'
-  /** Named LinkedIn discovery searches (config/linkedin-discovery.json); absent plans no discover task. */
+  /** Named LinkedIn discovery searches (user-data/linkedin-discovery.json); absent plans no discover task. */
   discoverSearches?: DiscoverSearches | (() => DiscoverSearches);
   /** The zero-LLM code pass over the script providers (runCodePass); absent means the stage is planned but not run. Never throws. */
   codePass?: () => Promise<CodePassResult>;
