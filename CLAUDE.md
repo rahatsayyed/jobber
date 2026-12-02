@@ -828,7 +828,10 @@ Everything built and tested only with fakes or not yet checked against a real si
     reads the URL from SQLite, `site_open_link` follows host and path rules in code; a job board or careers
     page may hand over to another host, at most 4 hops and https only, and code judges the FINAL page's host:
     a known ATS vendor, the same registrable domain, the hiring company's official domain or an entry of the
-    owner list `user-data/apply-hosts.json` is allowed, any other host parks the job for the owner, and a page
+    owner list `user-data/apply-hosts.json` is allowed; owner decision 2026-12-02 (rule 4 in `src/applier/hostHop.ts`): while
+    `APPLY_TRUST_PLATFORM_REDIRECTS` is not `false`, any other https host reached by at most 3 hops (`PLATFORM_REDIRECT_MAX_HOPS`)
+    is also allowed if it is a clean registrable domain (no IP, no port, no punycode, no vendor look-alike); the unsafe-page
+    check below still applies to it; with the flag `false` any other host parks the job for the owner, and a page
     that asks for payment, a government ID or bank details parks it too); no tool returns a
     credential; CAPTCHA, MFA, phone verification and bot walls are never solved by the agent, and MFA, phone verification and bot walls are never waited out; one owner-approved exception (2026-11-08), CAPTCHA only: code (never the model) waits up to `APPLY_CAPTCHA_WAIT_SEC` seconds (default 25, `0` turns it off, at most 60) for the OWNER to solve it by hand, re-reads the page and goes on only if the captcha is gone, otherwise the job is parked for the owner (`needs_human`, `assist:captcha`) with a notice, exactly as before; marketing
     boxes are never checked; accounts are created only by `site_signup` under
