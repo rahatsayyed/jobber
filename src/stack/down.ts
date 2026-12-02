@@ -176,7 +176,8 @@ export async function runDown(deps: DownDeps, opts: DownOpts): Promise<number> {
     say(r.code === 0 ? 'bridge: stopped' : 'bridge: stop failed');
     if (r.code !== 0) { code = 1; problems.push('bridge: stop failed'); }
   }
-  // 5. manager and chat (protected: stopWindow refuses them, so they are killed directly). Kept with --keep-protected or --keep-windows.
+  // 5. chat, and a leftover `manager` window from an older start (the manager window was removed; the scheduler manages the windows now).
+  // Protected: stopWindow refuses them, so they are killed directly. Kept with --keep-protected or --keep-windows.
   for (const name of ['chat', 'manager']) {
     if (!(await windowNames(deps.run, csession)).has(name)) continue;
     if (opts.keepProtected || opts.keepWindows) {

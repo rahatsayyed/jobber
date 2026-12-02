@@ -4,7 +4,7 @@
 //     30 minutes go into ONE Telegram notice to the `alerts` topic (grouped by window), at most once per entry per
 //     interval; an idle worker window with due entries also gets one short reminder line typed in (same guarded path as
 //     the manager `send`). Reminder state: `.jobber/handoff-remind.json` (entry id -> last reminded ISO time).
-//  2. recycle: `manager` and every worker window are restarted when old AND idle (recycleWindow), one `alerts` line each.
+//  2. recycle: every always-on worker window is restarted when old AND idle (recycleWindow), one `alerts` line each.
 // Never throws. Nothing runs while the kill switch is on; reminders also wait out quiet hours.
 // Handoff text may come from model output: it is sanitised and shortened here, and the notifier escapes it for HTML.
 import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -138,7 +138,7 @@ export async function windowUpkeep(d: WindowTickDeps): Promise<{ reminded: strin
 
   // 2. Recycle (manager first, then the worker windows). A recycle is not an outbound action, so quiet hours do not stop it.
   // An on-demand window is never recycled (it is stopped when idle, step 3 below, and started fresh by the dispatcher).
-  const names = ['manager', ...Object.keys(cfg.windows).filter((n) => cfg.windows[n].kind === 'worker' && cfg.windows[n].on_demand !== true)];
+  const names = [...Object.keys(cfg.windows).filter((n) => cfg.windows[n].kind === 'worker' && cfg.windows[n].on_demand !== true)];
   for (const name of names) {
     try {
       const r = await recycleWindow(d.run, cfg, d.env, name, { root: d.root, killed: d.killed, now: d.now, startup: d.sleep ? { sleep: d.sleep } : undefined });

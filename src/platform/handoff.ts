@@ -158,11 +158,8 @@ export function noteSkippedItem(root: string, e: { window: string; item: string;
   }
 }
 
-/** The one line typed into (or passed to) a window at start. The manager gets its own line. */
+/** The one line typed into (or passed to) a window at start. */
 export function startupLine(window: string): string {
   assertName(window);
-  if (window === 'manager') {
-    return 'Read .jobber/handoff.md, then tell me in your reply which entries are still open, grouped by window, and do not act on them without me.';
-  }
   return `Read .jobber/handoff.md for pending items for window ${window} and your role file config/windows/${window}.md, then wait for work items.`;
 }

@@ -5,7 +5,7 @@ import { isAbsolute, join } from 'node:path';
 import { authDbPathFromEnv, resolveAuthMode } from '../web/env.js';
 import type { CheckOutcome } from '../platform/doctor.js';
 import { parseEnv } from '../platform/envFile.js';
-import { ensureManagerWindow, loadManagerConfig, restartWindowWithMemory, sessionName, startWindowWithMemory, typeStartup } from '../platform/manager.js';
+import { loadManagerConfig, restartWindowWithMemory, sessionName, startWindowWithMemory } from '../platform/manager.js';
 import { assertName, hasSession, listWindows, newWindow, type Run } from '../platform/tmux.js';
 import { stopActive } from '../../scripts/killSwitch.js';
 import { ensureChatWindow } from '../telegram/chatwin/ensure.js';
@@ -272,14 +272,6 @@ async function inner(deps: StackDeps, env: NodeJS.ProcessEnv, status: boolean, c
         }
       }
       try {
-        const m = await ensureManagerWindow(deps.run, cfg, env, deps.root);
-        // The manager reads the handoff file on every start: its startup line is typed once, when this call started it.
-        const mStartup = m === 'started' ? await typeStartup(deps.run, cfg, env, 'manager', deps.root, { sleep: deps.sleep }) : 'skipped';
-        say(`window manager: ${m}${mStartup === 'skipped' ? '' : `, startup line ${mStartup}`}`);
-      } catch (e) {
-        warnings.push(`window manager: ${(e as Error).message}`);
-      }
-      try {
         say(`window chat: ${await ensureChatWindow(deps.run, cfg, env, deps.root)}`);
       } catch (e) {
         warnings.push(`window chat: ${(e as Error).message}`);
@@ -363,7 +355,7 @@ async function inner(deps: StackDeps, env: NodeJS.ProcessEnv, status: boolean, c
     rows.push(['windows', 'skipped (setup)', telegramFix]);
   } else {
     rows.push(['bridge', stackNames.has('bridge') ? 'running' : 'not running', `tmux attach -t ${session}`]);
-    for (const n of [...Object.keys(cfg?.windows ?? {}), 'manager', 'chat']) {
+    for (const n of [...Object.keys(cfg?.windows ?? {}), 'chat']) {
       const onDemand = cfg?.windows[n]?.on_demand === true; // not started by design: the scheduler starts it when an item is due
       rows.push([n, cNames.has(n) ? 'running' : onDemand ? 'on demand' : 'not running', `tmux attach -t ${csess}`]);
     }

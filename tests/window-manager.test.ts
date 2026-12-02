@@ -240,10 +240,11 @@ describe('start and restart with the startup line', () => {
     expect(slept).toBe(4);
     expect(f.typed).toEqual([]);
   });
-  it('the manager has its own startup line that points at the handoff file', () => {
-    const l = startupLine('manager');
+  it('the startup line of a window points at the handoff file and its role file (there is no manager window any more)', () => {
+    const l = startupLine('boards');
     expect(l).toContain('.jobber/handoff.md');
-    expect(l).not.toContain('role file');
+    expect(l).toContain('config/windows/boards.md');
+    expect(startupLine('manager')).toContain('config/windows/manager.md'); // no special case: an unknown name gets the generic line
     expect(() => validateManagerText(l)).not.toThrow();
   });
   it('ensureHandoffFile creates an empty 0600 file once and never overwrites', () => {
@@ -494,14 +495,11 @@ describe('recycle', () => {
     f.etime = {};
     expect(await recycleWindow(f.run, cfg(), {}, 'boards', base(f))).toEqual({ status: 'skipped', reason: 'age_unknown' });
   });
-  it('recycles the manager window too, through the manager launcher, and types its startup line', async () => {
+  it('a window that is not a configured worker (a leftover manager window) is never recycled', async () => {
     const f = fake([{ name: 'manager' }], NOW);
     old(f, 'manager');
-    const r = await recycleWindow(f.run, cfg(), {}, 'manager', base(f));
-    expect(r).toMatchObject({ status: 'recycled', startup: 'typed' });
-    const nw = f.calls.find((c) => c[1] === 'new-window') as string[];
-    expect(nw[nw.length - 1]).toContain('claude-session.sh');
-    expect(f.typed).toEqual([{ window: 'manager', text: startupLine('manager') }]);
+    expect(await recycleWindow(f.run, cfg(), {}, 'manager', base(f))).toEqual({ status: 'skipped', reason: 'not_recyclable' });
+    expect(f.calls.some((c) => c[1] === 'kill-window' || c[1] === 'new-window')).toBe(false);
   });
   it('the upkeep tick sends one alert line per recycled window', async () => {
     const f = fake([{ name: 'boards' }], NOW);
@@ -536,11 +534,11 @@ describe('up and down with two worker windows', () => {
     const f = fake([{ name: 'scheduler' }, { name: 'web' }, { name: 'bridge' }, { name: 'chat' }]);
     const out: string[] = [];
     expect(await runUp(stackDeps(f, out), { status: false })).toBe(0);
-    expect(f.wins.map((w) => w.name)).toEqual(expect.arrayContaining(['mail', 'boards', 'manager']));
+    expect(f.wins.map((w) => w.name)).toEqual(expect.arrayContaining(['mail', 'boards']));
+    expect(f.wins.map((w) => w.name)).not.toContain('manager');
     const texts = f.typed.map((t) => `${t.window}:${t.text}`);
     expect(texts).toContain(`mail:${startupLine('mail')}`);
     expect(texts).toContain(`boards:${startupLine('boards')}`);
-    expect(texts).toContain(`manager:${startupLine('manager')}`);
     const table = out.join('\n');
     expect(table).toMatch(/mail\s+running/);
     expect(table).toMatch(/boards\s+running/);

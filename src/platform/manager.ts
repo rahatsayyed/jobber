@@ -178,21 +178,6 @@ export async function restartWindow(
   return stopped === 'stopped' ? 'restarted' : 'started';
 }
 
-// Create the protected `manager` window only when it is missing (same session argv as the others).
-export async function ensureManagerWindow(
-  run: Run,
-  cfg: ManagerConfig,
-  env: NodeJS.ProcessEnv,
-  root: string,
-): Promise<'started' | 'exists'> {
-  const session = sessionName(cfg, env);
-  if ((await listWindows(run, session)).some((x) => x.name === 'manager')) return 'exists';
-  const command = buildCommand(['bash', 'scripts/claude-session.sh']);
-  const r = await run('tmux', ['new-window', '-d', '-t', `=${session}:`, '-n', 'manager', '-c', root, command]);
-  if (r.code !== 0) throw new Error('failed to start window manager');
-  return 'started';
-}
-
 // ---- Phase 2: startup memory and recycle (send and clear live in managerTyping.ts) ----
 
 export const RECYCLE_NEVER = ['bridge', 'scheduler', 'web', 'chat'] as const;
@@ -299,7 +284,7 @@ export type RecycleResult =
   | { status: 'skipped'; reason: string };
 
 /**
- * For the scheduler ONLY (the manager skill has no command for it). Restarts `manager` or a worker window that is older
+ * For the scheduler ONLY (no owner command for it). Restarts a worker window that is older
  * than its recycle hours AND idle (no dispatcher lock, no transcript or pane activity for 5 minutes), then types the
  * startup line. Never touches bridge, scheduler, web or chat. Nothing happens while the kill switch is on.
  */
@@ -310,7 +295,7 @@ export async function recycleWindow(
   const skip = (reason: string): RecycleResult => ({ status: 'skipped', reason });
   if ((RECYCLE_NEVER as readonly string[]).includes(name)) return skip('never_recycled');
   const w = Object.hasOwn(cfg.windows, name) ? cfg.windows[name] : undefined;
-  if (name !== 'manager' && w?.kind !== 'worker') return skip('not_recyclable');
+  if (w?.kind !== 'worker') return skip('not_recyclable');
   if (d.killed()) return skip('killed');
   const session = sessionName(cfg, env);
   if (!(await listWindows(run, session)).some((x) => x.name === name)) return skip('absent');
@@ -326,19 +311,14 @@ export async function recycleWindow(
     const seen: number[] = [];
     const pane = await windowActivityMs(run, session, name);
     if (pane !== null) seen.push(pane);
-    const tr = name === 'manager' ? null : windowTranscript(d.root, name, d.claudeHome);
+    const tr = windowTranscript(d.root, name, d.claudeHome);
     if (tr) {
       try { seen.push(statSync(tr).mtimeMs); } catch { /* no transcript yet */ }
     }
     if (seen.length === 0) return skip('activity_unknown');
     if (now - Math.max(...seen) < IDLE_MS) return skip('active');
     if (d.killed()) return skip('killed');
-    if (name === 'manager') {
-      await killWindow(run, session, name);
-      await ensureManagerWindow(run, cfg, env, d.root);
-    } else {
-      await restartWindow(run, cfg, env, name, d.root);
-    }
+    await restartWindow(run, cfg, env, name, d.root);
     return { status: 'recycled', ageMs: age, startup: await typeStartup(run, cfg, env, name, d.root, d.startup) };
   } finally {
     lock.release();

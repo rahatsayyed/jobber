@@ -1,6 +1,6 @@
 {
   "session": "Jobber",
-  "protected": ["manager", "bridge", "chat"],
+  "protected": ["bridge", "chat"],
   "hidden_in_telegram": ["bridge", "scheduler", "web"],
   "windows": {
     "mail": {

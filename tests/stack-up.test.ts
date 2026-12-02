@@ -92,7 +92,7 @@ describe('up', () => {
         const n = c.indexOf('-n');
         return n >= 0 ? c[n + 1] : c[c.indexOf('-s') + 1];
       });
-    expect(order).toEqual(['bridge', 'mail', 'linkedin', 'pipeline', 'manager', 'chat', 'scheduler', 'web']);
+    expect(order).toEqual(['bridge', 'mail', 'linkedin', 'pipeline', 'chat', 'scheduler', 'web']);
     f.calls.length = 0;
     expect(await runUp(deps(f), { status: false })).toBe(0);
     expect(starts(f).filter((c) => c[1] === 'new-window' || c[1] === 'new-session')).toEqual([]);
@@ -266,7 +266,7 @@ describe('up', () => {
     expect(bridge.slice(bridge.indexOf('-s'), bridge.indexOf('-s') + 2)).toEqual(['-s', 'Jobber']);
     expect(bridge.join(' ')).toContain('telegram:bridge');
     expect(bridge.join(' ')).not.toContain(SECRET);
-    expect(f.sessions.get('Jobber')).toEqual(['bridge', 'mail', 'linkedin', 'pipeline', 'manager', 'chat', 'scheduler', 'web']);
+    expect(f.sessions.get('Jobber')).toEqual(['bridge', 'mail', 'linkedin', 'pipeline', 'chat', 'scheduler', 'web']);
     expect(d.out.some((l) => /^\s*bridge\s+running\s/.test(l))).toBe(true);
     // a second run finds it and starts nothing
     const again = deps(f);
@@ -286,8 +286,8 @@ describe('up', () => {
   it('the named Claude windows land in the Jobber session, not in a second session', async () => {
     const f = fake();
     await runUp(deps(f), { status: false });
-    const wins = f.calls.filter((c) => c[1] === 'new-window' && ['hunt', 'followups', 'manager'].includes(c[c.indexOf('-n') + 1]));
-    expect(wins.map((c) => c[c.indexOf('-n') + 1])).toEqual(['manager']);
+    const wins = f.calls.filter((c) => c[1] === 'new-window' && ['hunt', 'followups', 'manager', 'chat'].includes(c[c.indexOf('-n') + 1]));
+    expect(wins.map((c) => c[c.indexOf('-n') + 1])).toEqual(['chat']); // the manager window is gone: the scheduler manages the windows
     for (const c of wins) {
       expect(c[c.indexOf('-t') + 1]).toBe('=Jobber:');
       expect(c.join(' ')).toContain('scripts/claude-session.sh');
@@ -295,12 +295,12 @@ describe('up', () => {
     expect([...f.sessions.keys()]).toEqual(['Jobber']);
   });
 
-  it('npm run up starts the always-on worker windows (mail, linkedin, pipeline), manager and chat; boards, sources, apply and fixer are on demand', async () => {
+  it('npm run up starts the always-on worker windows (mail, linkedin, pipeline) and chat (no manager window); boards, sources, apply and fixer are on demand', async () => {
     const f = fake();
     const d = deps(f);
     await runUp(d, { status: false });
     const wins = f.sessions.get('Jobber') ?? [];
-    for (const w of ['mail', 'linkedin', 'pipeline', 'manager', 'chat']) expect(wins, w).toContain(w);
+    for (const w of ['mail', 'linkedin', 'pipeline', 'chat']) expect(wins, w).toContain(w);
     for (const w of ['boards', 'sources', 'apply', 'fixer']) expect(wins, w).not.toContain(w); // on demand: the scheduler starts them when an item is due
     expect(d.out.some((l) => /skipped \(lane/.test(l))).toBe(false);
     expect(d.out.join('\n')).not.toMatch(new RegExp('WINDOW_' + 'LANES'));
@@ -310,13 +310,13 @@ describe('up', () => {
     expect(again.out.filter((l) => /: started/.test(l) && l.startsWith('window'))).toEqual([]);
   });
 
-  it('a manager window failure is a warning, not a failure', async () => {
+  it('a chat window failure is a warning, not a failure', async () => {
     const f = fake();
     const base = f.run;
-    f.run = async (c, a, o) => (c === 'tmux' && a[0] === 'new-window' && a.includes('manager') ? { stdout: '', code: 1 } : base(c, a, o));
+    f.run = async (c, a, o) => (c === 'tmux' && a[0] === 'new-window' && a.includes('chat') ? { stdout: '', code: 1 } : base(c, a, o));
     const d = deps(f);
     expect(await runUp(d, { status: false })).toBe(0);
-    expect(d.out.join('\n')).toContain('warning: window manager');
+    expect(d.out.join('\n')).toContain('warning: window chat');
   });
 });
 
