@@ -6,11 +6,13 @@
 //   3. new files in .jobber/diag (structure diagnostics of missing page controls)
 //   4. jobs stuck in jd_pending, queue rows with an incomplete JD
 //   5. the drip lanes' last refusal (scheduler_state drip_last_refusal_<lane>)
+//   6. LinkedIn discovery searches that read 0 cards on a page that has results, 2 runs in a row (the broken-parse streak)
 // A cursor per source (scheduler_state) makes each row count once. Never throws: a source that cannot be read is skipped.
 import type BetterSqlite3 from 'better-sqlite3';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { getState, setState } from '../scheduler/runLog.js';
+import { BROKEN_CODE, listStreaks } from '../linkedin/discoverHealth.js';
 import { classify, signatureOf, SUMMARY_SIGNALS, type Failure, type Verdict } from './signature.js';
 import { getLedgerBySignature, migrateHealTables, recordSighting, type Evidence, type LedgerRow } from './ledger.js';
 
@@ -25,6 +27,8 @@ export const STANDING_EVERY_MS = 6 * 3600_000;
 const JD_STUCK_MIN = 5;
 const JD_STUCK_AGE_H = 24;
 const JD_INCOMPLETE_MIN = 3;
+/** Broken-parse runs in a row (one search) before the discovery streak becomes a heal signature. */
+export const STREAK_HEAL_AT = 2;
 
 const cursorKey = (src: string): string => `heal_cursor_${src}`;
 const sqlTime = (s: string): Date => new Date(s.includes('T') ? s : `${s.replace(' ', 'T')}Z`);
@@ -153,6 +157,21 @@ function scanJd(db: Db, now: Date): Sighting[] {
   return out;
 }
 
+/**
+ * A LinkedIn discovery search whose page has results but whose parser read 0 cards, STREAK_HEAL_AT runs in a row (the streak state of
+ * src/linkedin/discoverHealth.ts, the one the doctor warns about). A standing condition like the stuck jd: recorded at most every
+ * STANDING_EVERY_MS, so it is picked up even when its diag file is older than the first scan window or the diag cursor.
+ */
+function scanStreaks(db: Db, now: Date): Sighting[] {
+  const hits = listStreaks(db).filter((s) => s.count >= STREAK_HEAL_AT);
+  if (hits.length === 0) return [];
+  const f: Failure = { area: 'discover', code: BROKEN_CODE, platform: 'linkedin' };
+  if (!standingDue(db, signatureOf(f), now)) return [];
+  const diag = hits.map((h) => (h.diag ? path.basename(h.diag) : '')).filter((d) => d !== '');
+  const note = hits.map((h) => `${h.tool} "${h.search}" x${h.count} since ${h.since.slice(0, 10)}`).join('; ');
+  return [{ failure: f, verdict: classify(f), evidence: { diag, note, platform: 'linkedin' }, at: now }];
+}
+
 function scanLanes(db: Db, since: string): Sighting[] {
   const out: Sighting[] = [];
   for (const lane of ['mail', 'linkedin']) {
@@ -202,6 +221,7 @@ export function ingestFailures(db: Db, root: string, now: Date): LedgerRow[] {
   const lanes = safe(() => scanLanes(db, laneSince), []);
   keep(lanes);
   keep(safe(() => scanJd(db, now), []));
+  keep(safe(() => scanStreaks(db, now), []));
 
   try {
     setState(db, cursorKey('runs'), runsMax, now);

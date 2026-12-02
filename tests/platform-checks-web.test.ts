@@ -147,6 +147,11 @@ describe('apply_recipes', () => {
     expect(r.status).toBe('pass');
     expect(r.detail).toMatch(/5 shipped/);
   });
+  it('does not treat the learner state file <platform>.candidate.json as a recipe', async () => {
+    const root = tempRoot({ '.jobber/ats-recipes/greenhouse.candidate.json': '{"schema":1,"platform":"greenhouse","entries":[],"confirmed":[]}' });
+    copyFromRepo(root, ['ashby', 'greenhouse', 'lever', 'smartrecruiters', 'workable'].map((n) => `config/ats-recipes/${n}.json`));
+    expect((await run('apply_recipes', on(root))).status).toBe('pass');
+  });
   it('warns on an invalid learned recipe, fails on an invalid shipped one', async () => {
     const root = tempRoot({ '.jobber/ats-recipes/bogus.json': '{"id":"bogus"}' });
     copyFromRepo(root, ['config/ats-recipes/greenhouse.json']);

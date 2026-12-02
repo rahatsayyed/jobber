@@ -30,7 +30,9 @@ export function wakeStartValues(env: Record<string, string | undefined>): Record
 export function wakeStartDiff(started: Record<string, unknown>, now: Record<string, string | undefined>): string[] {
   const out: string[] = [];
   for (const [k, v] of Object.entries(started)) {
-    if (k === 'at' || k === '_fmt' || typeof v !== 'string') continue;
+    // role_hash is the hash of the window's role prompt, written by scripts/window-env.ts: it is not an env value (the current env has no such key, so it
+    // always "differed"). Role staleness is checked on its own by roleIsStale (src/platform/windowRole.ts).
+    if (k === 'at' || k === '_fmt' || k === 'role_hash' || typeof v !== 'string') continue;
     // An old-format record holds '' for keys the window never received: that cannot be told from "not passed", so it is skipped.
     if (started._fmt !== '2' && v === '' && k !== 'JOBBER_DRY_RUN') continue;
     if (v !== (now[k] ?? '').trim()) out.push(k);

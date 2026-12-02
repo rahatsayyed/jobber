@@ -168,7 +168,8 @@ export function webChecks(deps: WebCheckDeps = {}): Check[] {
           const dir = join(ctx.root, rel);
           const out = { ok: 0, bad: [] as string[] };
           for (const name of ctx.fs.list?.(dir) ?? []) {
-            if (!name.endsWith('.json')) continue;
+            // <platform>.candidate.json is the learner's state (src/applier/recipes/learn.ts), not a recipe: it has no recipe schema.
+            if (!name.endsWith('.json') || name.endsWith('.candidate.json')) continue;
             try {
               const v = validateRecipe(JSON.parse(ctx.fs.read(join(dir, name))));
               if (v.ok && v.recipe.id === name.slice(0, -5)) out.ok++;
