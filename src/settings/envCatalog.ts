@@ -467,6 +467,13 @@ const hand: EnvSpec[] = [
     about: 'LinkedIn Easy Apply on the main account, done by the LinkedIn drip lane through the LinkedIn engine (one application per tick, never the applier). On by default (unset, blank or anything but exactly false means on). Set exactly false to turn it off: Easy Apply jobs then wait in the manual apply queue.',
     ...tier('safety', R_SEND, 'true'),
   }),
+  e('APPLY_TRUST_PLATFORM_REDIRECTS', 'apply', 'browser apply', 'bool', {
+    default: 'true',
+    about: 'Apply on a company host nobody listed when the job page itself redirected there (at most 3 hops, https, no credentials or port, no look-alike or punycode name). The page is still checked after the hop: a payment, government ID or bank question parks the job. On by default (unset, blank or anything but exactly false means on). Set exactly false to go back to known hosts only: any other host then parks the job for you (unknown_apply_host).',
+    restart: 'mcp',
+    restartEvidence: 'src/applier/companyHosts.ts',
+    ...never('Decides which hosts the applier may type your details into. Owner decision 2026-12-02 (Safety rule 17): the agent and the dashboard never set it. Edit .env by hand.'),
+  }),
   e('APPLY_CAPTCHA_WAIT_SEC', 'apply', 'browser apply', 'int', {
     default: '25',
     min: 0,
@@ -597,7 +604,7 @@ const hand: EnvSpec[] = [
     default: '8',
     min: 1,
     max: 72,
-    about: 'Hours after which the manager window and the worker windows are restarted by the scheduler, but only when the window is idle (no work item running, no activity for 5 minutes). A window entry can override it with recycle_hours. Invalid values use the default.',
+    about: 'Hours after which the always-on worker windows are restarted by the scheduler, but only when the window is idle (no work item running, no activity for 5 minutes). A window entry can override it with recycle_hours. Invalid values use the default.',
     restart: 'scheduler',
     restartEvidence: 'src/platform/manager.ts',
   }),
@@ -961,13 +968,13 @@ const hand: EnvSpec[] = [
   e('MANAGER_TMUX_SESSION', 'telegram', 'Telegram bridge', 'string', {
     exampleValue: 'Jobber',
     maxLen: 64,
-    about: 'tmux session of the manager windows. Blank uses the session in config/manager-windows.json.',
+    about: 'tmux session of the managed windows (scripts/manager.ts). Blank uses the session in config/manager-windows.json.',
     ...never(R_SESSION),
   }),
 
   e('TELEGRAM_WINDOW_INPUT', 'telegram', 'Telegram bridge', 'bool', {
     default: 'false',
-    about: "Let the owner type into tmux windows from the Telegram live window views (input buttons, and typed text in a window topic). Only the exact value true turns it on; anything else is view only. The bridge and manager windows never accept input. Typing runs under the window's own session, so keep that window on the read_only permission set.",
+    about: "Let the owner type into tmux windows from the Telegram live window views (input buttons, and typed text in a window topic). Only the exact value true turns it on; anything else is view only. The bridge and chat windows never accept input. Typing runs under the window's own session, so keep that window on the read_only permission set.",
     ...never('Types into a running agent session: only the owner, by hand in .env, can change it.'),
   }),
 

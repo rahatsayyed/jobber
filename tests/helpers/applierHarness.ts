@@ -22,6 +22,9 @@ export const WHY = 'Because the product is interesting and the team ships.';
 export const LIVE: NodeJS.ProcessEnv = {
   JOBBER_DRY_RUN: 'false',
   APPLY_SUBMIT_MODE: 'submit', WEB_MIN_GAP_SEC: '0', APPLY_CAPTCHA_WAIT_SEC: '0',
+  // The shipped default is on (hostHop.ts rule 4, owner decision 2026-12-02); most applier tests check the known-hosts policy, so the harness turns it off.
+  // tests/applier-host-hop.test.ts "rule 4 in the tool paths" turns it on.
+  APPLY_TRUST_PLATFORM_REDIRECTS: 'false',
 };
 
 export interface ApplierHarness {

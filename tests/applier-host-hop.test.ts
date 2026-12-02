@@ -53,6 +53,29 @@ describe('hop policy (pure)', () => {
     expect(vendorLookAlike('greenhouse.io.evil.com')).toBe(true);
     expect(vendorLookAlike('boards.greenhouse.io')).toBe(false);
   });
+  it('rule 4 (owner decision 2026-12-02): with trustRedirect an unknown company host is accepted for the first 3 hops, after basic hygiene', () => {
+    const ctx = { company: 'Acme Systems', domains: [], ownerHosts: [], trustRedirect: true };
+    expect(ev('https://careers.unlisted-company.example/apply', ctx)).toMatchObject({ kind: 'allowed', via: 'platform_redirect', allowedHosts: ['careers.unlisted-company.example'] });
+    expect(ev('https://tally.so/r/abc', ctx, { host: 'x.org', hops: 2 })).toMatchObject({ kind: 'allowed', via: 'platform_redirect' });
+    // the fourth hop is not taken on trust
+    expect(ev('https://careers.unlisted-company.example/apply', ctx, { host: 'x.org', hops: 3 })).toMatchObject({ kind: 'refused', why: 'unknown_host' });
+    // hygiene still applies: look-alikes, punycode, ip, port, http, credentials, a bare name
+    for (const u of ['https://greenhouse.io.evil.com/a', 'https://boards-greenhouse.io/a', 'https://xn--grenhouse-xxa.io/a', 'http://a.example.org/a', 'https://a.example.org:8443/a',
+      'https://1.2.3.4/a', 'https://u:p@a.example.org/a', 'https://localhost/a']) {
+      expect(ev(u, ctx).kind, u).toBe('refused');
+    }
+    // off by default in the pure function and switched off by the flag
+    expect(ev('https://careers.unlisted-company.example/apply', { ...ctx, trustRedirect: false })).toMatchObject({ kind: 'refused', why: 'unknown_host' });
+    expect(ev('https://careers.unlisted-company.example/apply')).toMatchObject({ kind: 'refused', why: 'unknown_host' });
+  });
+  it('buildHostCtx turns rule 4 on unless APPLY_TRUST_PLATFORM_REDIRECTS is exactly false', async () => {
+    const { openDb } = await import('../src/db.js');
+    const { buildHostCtx } = await import('../src/applier/companyHosts.js');
+    const db = openDb(':memory:');
+    expect(buildHostCtx(db, 'j', {}).trustRedirect).toBe(true);
+    expect(buildHostCtx(db, 'j', { APPLY_TRUST_PLATFORM_REDIRECTS: ' true ' }).trustRedirect).toBe(true);
+    expect(buildHostCtx(db, 'j', { APPLY_TRUST_PLATFORM_REDIRECTS: 'false' }).trustRedirect).toBe(false);
+  });
   it('vendor short links and regional hosts count as vendor hosts', () => {
     for (const u of ['https://grnh.se/abc123', 'https://boards.eu.greenhouse.io/x', 'https://job-boards.greenhouse.io/x', 'https://jobs.eu.lever.co/x', 'https://apply.workable.com/x', 'https://jobs.smartrecruiters.com/x', 'https://acme.wd3.myworkdayjobs.com/x', 'https://wd1.myworkdaysite.com/x', 'https://smrtr.io/abc', 'https://careers-acme.icims.com/jobs/1']) {
       expect(evaluateHost({ host: 'www.zzz.org' }, u), u).toMatchObject({ kind: 'allowed', via: 'vendor' });
@@ -206,6 +229,24 @@ describe('hop in every tool path', () => {
       await x.close(); h = null;
     }
   });
+  it('rule 4 in the tool paths: an unlisted company host reached by redirect continues; the unsafe-page check still parks it', async () => {
+    const ON = { APPLY_TRUST_PLATFORM_REDIRECTS: 'true' };
+    const urlRef = { value: GH };
+    const x = await opened({ urlRef, env: ON });
+    urlRef.value = 'https://careers.unlisted-company.example/apply';
+    expect(await handleState(x.deps)).toMatchObject({ status: 'ok', host: 'careers.unlisted-company.example' });
+    expect(await handleFill({ field: 'f1', ref: name }, x.deps)).toMatchObject({ status: 'ok' });
+    expect(cur(x).hops).toBe(1);
+    expect(x.escalations).toEqual([]);
+    await x.close(); h = null;
+    // the same unlisted host with a payment question after the hop is parked, nothing typed
+    const urlRef2 = { value: GH };
+    const y = await opened({ urlRef: urlRef2, env: ON, start: PAGE('<label>Card number <input name="cc" type="text"></label>') });
+    urlRef2.value = 'https://careers.unlisted-company.example/apply';
+    expect(await handleState(y.deps)).toMatchObject({ status: 'refused', code: 'unsafe_apply_page' });
+    expect(queueRow(y)).toEqual({ apply_status: 'needs_owner', apply_note: 'unsafe_apply_page:careers.unlisted-company.example' });
+    expect(y.site.fills).toEqual([]);
+  });
   it('the same fields on the original host (no hop) are not judged', async () => {
     const x = await opened({ urlRef: { value: GH }, start: PAGE('<label>Aadhaar number <input name="a" type="text"></label>') });
     expect(await handleState(x.deps)).toMatchObject({ status: 'ok' });
@@ -287,6 +328,7 @@ describe('apply:release-held --reason host_changed', () => {
     return db;
   }
   it('releases what passes the policy, leaves the rest parked, is idempotent and honours --dry', () => {
+    process.env.APPLY_TRUST_PLATFORM_REDIRECTS = 'false'; // this test checks rules 1-3 only
     const db = seed();
     const dry = releaseRun(['--reason', 'host_changed', '--dry'], { db });
     expect(dry.lines.join('\n')).toMatch(/would release 4 of 6/);
@@ -307,7 +349,8 @@ describe('apply:release-held --reason host_changed', () => {
       { job_id: 'veto', apply_status: 'needs_owner', apply_note: 'unknown_apply_host:www.persistent.com' },
     ]);
     expect(count(db, "SELECT COUNT(*) n FROM applications")).toBe(0);
-    expect(releaseHostParked(db, {}).released).toBe(0);
+    expect(releaseHostParked(db, { APPLY_TRUST_PLATFORM_REDIRECTS: 'false' }).released).toBe(0);
     expect(releaseRun(['--reason', 'nope'], { db }).code).toBe(2);
+    delete process.env.APPLY_TRUST_PLATFORM_REDIRECTS;
   });
 });

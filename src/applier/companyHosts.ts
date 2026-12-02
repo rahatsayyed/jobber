@@ -82,5 +82,6 @@ export function companyDomainsOnFile(db: BetterSqlite3.Database, company: string
 export function buildHostCtx(db: BetterSqlite3.Database, jobId: string, env: NodeJS.ProcessEnv = process.env): HostCtx {
   let company: string | null = null;
   try { company = (db.prepare('SELECT company FROM jobs WHERE id = ?').get(jobId) as { company: string | null } | undefined)?.company ?? null; } catch { /* none */ }
-  return { company, domains: companyDomainsOnFile(db, company), ownerHosts: loadOwnerHosts(env) };
+  // Rule 4 of hostHop.ts: on unless APPLY_TRUST_PLATFORM_REDIRECTS is exactly false (owner decision 2026-12-02).
+  return { company, domains: companyDomainsOnFile(db, company), ownerHosts: loadOwnerHosts(env), trustRedirect: (env.APPLY_TRUST_PLATFORM_REDIRECTS ?? '').trim() !== 'false' };
 }
