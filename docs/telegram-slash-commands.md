@@ -49,7 +49,7 @@ Examples:
                   → a priority run on one job page or careers page: validated in code, queued, picked up by an early wake
                     (the session that types it needs the rule Bash(npm run apply:request:*)); the report comes back on Telegram
 /sources          → the per-source status table
-/windows          → buttons for the live tmux windows (workers first, then manager and chat; daemons hidden)
+/windows          → buttons for the live tmux windows (workers first, then chat; daemons hidden)
 /window chat      → a live view of one tmux window (Refresh, Pause, Close)
 /drip             → drip status; buttons Mail now, LinkedIn now, Status (a confirm step follows)
 ```

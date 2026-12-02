@@ -2,9 +2,9 @@
 
 Audience: owner
 Last verified against: 4fb177f
-Source files: config/manager-windows.json, config/windows/mail.md, config/windows/linkedin.md, scripts/stack.ts, scripts/manager.ts, scripts/permissions.ts, src/scheduler/windowDispatch.ts, src/scheduler/windowReady.ts, src/scheduler/wakeRequest.ts, src/scheduler/mailDrip.ts, src/scheduler/linkedinDrip.ts, src/scheduler/wakeWindows.ts, src/platform/checksScheduler.ts, src/platform/handoff.ts
+Source files: config/manager-windows.json, config/window-mcp.json, src/platform/windowMcp.ts, src/scheduler/windowTick.ts, config/windows/mail.md, config/windows/linkedin.md, scripts/stack.ts, scripts/manager.ts, scripts/permissions.ts, src/scheduler/windowDispatch.ts, src/scheduler/windowReady.ts, src/scheduler/wakeRequest.ts, src/scheduler/mailDrip.ts, src/scheduler/linkedinDrip.ts, src/scheduler/wakeWindows.ts, src/platform/checksScheduler.ts, src/platform/handoff.ts
 
-Windows are the only path. There is no flag to turn on and no headless `claude -p` run to fall back to (owner decision 2026-11-06). `npm run up` starts the six worker windows (`mail`, `linkedin`, `boards`, `sources`, `pipeline`, `apply`) plus `manager` and `chat`, and the scheduler daemon types every drip item and every wake step into them. This page says how to watch the first ticks and what is still unverified, because real `claude` windows have never run a tick yet.
+Windows are the only path. There is no flag to turn on and no headless `claude -p` run to fall back to (owner decision 2026-11-06). `npm run up` starts `mail`, `linkedin`, `pipeline` and `chat`; `boards`, `sources` and `apply` (and `fixer`) are on demand: the scheduler starts one when an item is due and stops it after `idle_stop_min` idle minutes (config/manager-windows.json). Each window loads only its own MCP servers (config/window-mcp.json). The scheduler daemon types every drip item and every wake step into these windows. The on-demand start, the idle stop and the lower memory use are not yet verified live. This page says how to watch the first ticks and what is still unverified, because real `claude` windows have never run a tick yet.
 
 Honest limits: a window's main thread has the full tool set, there is no `dontAsk` mode (a tool that is not allowed waits on a prompt), the mail reply check runs in the same window that can send mail, hooks inside subagents are unverified, and a window reads its environment once when it starts (a changed `.env` value needs a window restart). The full list of what the headless runner used to enforce and no longer does is in [safety layers](reference/safety-layers.md).
 
@@ -13,7 +13,7 @@ Honest limits: a window's main thread has the full tool set, there is no `dontAs
 1. `npm run doctor`. Read the line `window-foundation`. It warns on purpose until you have watched a real item (the unverified behaviours are listed in section 3).
 2. `npm run permissions -- --status`. The windows use the top-level permission set, so it must be `full` for the tools they call (see section 4).
 3. Put `JOBBER_DRY_RUN=true` in `.env` for the first day. A dry scheduler refuses to type into a window that started live, so restart the windows after you change the flag (`npx tsx scripts/manager.ts restart <window>`).
-4. Run `npm run up`. It prints one line per window (`window mail: started, startup line typed`) and then the table of components. All eight windows should say `running`. Open the dashboard terminal (every window is visible there) or Telegram `/windows` (workers first, then `manager` and `chat`; the daemons `bridge`, `scheduler` and `web` are hidden in Telegram on purpose).
+4. Run `npm run up`. It prints one line per window (`window mail: started, startup line typed`) and then the table of components. The always-on windows should say `running` and the on-demand ones say `on demand`. Open the dashboard terminal (every window is visible there) or Telegram `/windows` (workers first, then `chat`; the daemons `bridge`, `scheduler` and `web` are hidden in Telegram on purpose).
 
 ## 1. Watch the first ticks
 
@@ -56,7 +56,7 @@ Fix: you decide this, the agent never edits permission sets. Add the tool names 
 
 ## 5. Reading `.jobber/handoff.md`
 
-One line per open item: `- [id] window | what | why | since`. Code writes it when an item could not be finished (a usage limit, a spent cap, a window that could not be started). The `manager` window reads it at start and names the open items; `npx tsx scripts/handoff.ts list` lists them and Telegram reminds you about entries older than 30 minutes. Resolve one with `npx tsx scripts/handoff.ts resolve <id>`.
+One line per open item: `- [id] window | what | why | since`. Code writes it when an item could not be finished (a usage limit, a spent cap, a window that could not be started). The worker windows read it at start; `npx tsx scripts/handoff.ts list` lists them and Telegram reminds you about entries older than 30 minutes. Resolve one with `npx tsx scripts/handoff.ts resolve <id>`.
 
 ## 6. Automatic email replies in the mail window
 

@@ -89,7 +89,7 @@ npm run telegram:bridge
 
 Or just run `npm start` (`npm run up`), which starts the `bridge`, `scheduler` and `web` windows in the
 one tmux session `Jobber` (env `STACK_TMUX_SESSION`, default `Jobber`). The bridge reads
-`TELEGRAM_BOT_TOKEN`, `ALLOWED_USERS` and `TELEGRAM_CHAT_ID` from `.env`. It then starts `manager` and `chat`
+`TELEGRAM_BOT_TOKEN`, `ALLOWED_USERS` and `TELEGRAM_CHAT_ID` from `.env`. It then starts `chat`
 (`scripts/claude-session.sh`, which loads the rest of `.env` for the MCP servers, not the Telegram keys, and refuses any
 permission-skipping flag) and every worker window
 (`scripts/claude-window.sh`; all six: mail, linkedin, boards, sources, pipeline, apply; see `docs/window-rollout.md`).
@@ -149,14 +149,14 @@ paste the token into it.
   views and typed text live in the lane topics `mail` and `linkedin` (the same topics the lane notices use).
   If an earlier build already made a window topic named `mail` or `linkedin` (stored under
   `windows`), the bridge adopts that id as the lane topic at the next start, so nothing is duplicated. Every other worker window
-  (`boards`, `sources`, `pipeline`, `apply`) and `manager` gets its own topic, named exactly like the window. The `chat` window uses the `chat` topic.
+  (`boards`, `sources`, `pipeline`, `apply`) gets its own topic, named exactly like the window. The `chat` window uses the `chat` topic.
   There are no `wake-*` or `drip-*` windows any more, so no routing for them.
   Restart the bridge once after updating: it creates the missing `mail` and `linkedin` topics.
 
 ### 5b. `/windows` and the input flag
 
 - `/windows` lists the tmux windows you may view, workers first (`mail`, `linkedin`, `boards`, `sources`,
-  `pipeline`, `apply`, each with a short role label), then `manager` and `chat`, then temporary windows.
+  `pipeline`, `apply`, each with a short role label), then `chat`, then temporary windows.
   `/window <name>` opens a live view of one. Buttons: Refresh, Pause, Close. The view is an edited message that follows the pane.
 - The three daemons `bridge`, `scheduler` and `web` are hidden in Telegram (`hidden_in_telegram` in
   `config/manager-windows.json`). Asking for one by name answers "That window is not available in Telegram."

@@ -148,7 +148,7 @@ the caller, `log_path` = the transcript). After the caller has reconciled the DB
 the turn did not end by itself), and the next dispatch finds the new transcript file by the typed line.
 
 **A window that is missing.** When the window is not there or is not a claude pane, the dispatcher calls `ensureReady` (`src/scheduler/windowReady.ts`): the manager `startWindow`
-path (`scripts/claude-window.sh <window> --session-id <uuid>` plus the startup line from `.jobber/handoff.md`), then waits up to 60 seconds for a claude pane. Only a confirmed
+path (an on-demand window, `"on_demand": true` in `config/manager-windows.json`, is started this way whenever an item is due; the upkeep tick in `src/scheduler/windowTick.ts` stops it again after `idle_stop_min` idle minutes, never while an item holds its lock and never during the kill switch; each window loads only the MCP servers listed for it in `config/window-mcp.json`; not yet verified live) (`scripts/claude-window.sh <window> --session-id <uuid>` plus the startup line from `.jobber/handoff.md`), then waits up to 60 seconds for a claude pane. Only a confirmed
 claude pane gets text. If that fails, the item is skipped with nothing typed and nothing run elsewhere: `noteWindowUnavailable` writes a handoff entry (`skipped: <item>`,
 `window unavailable (...); stays due`) and sends one loud `alerts` notice per hour per window. Every caller treats the item as still due: the mail and LinkedIn drips put the
 row or stamps back, the wake item stays due because the plan is DB-driven.

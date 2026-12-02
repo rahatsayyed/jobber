@@ -311,7 +311,7 @@ It skips the scheduler when `SCHEDULER_ENABLED=false` or an installed unit alrea
 | `--yes` | Stop the named windows without asking (needed when not in a terminal). |
 
 `down` stops the web window, then the scheduler (Ctrl-C style, so a wake finishes; run it again or
-use `--force`), then the named windows (not `manager`, which is protected), then the bridge. A
+use `--force`), then the named windows (not the protected `chat`; a leftover `manager` window from an older build is still killed), then the bridge. A
 scheduler that belongs to a launchd or systemd unit is not stopped here. Exit 0 unless a stop
 failed (1); unknown flags exit 2.
 
