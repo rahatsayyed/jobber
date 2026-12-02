@@ -11,7 +11,7 @@ import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'n
 import path from 'node:path';
 import { listHandoff, type HandoffEntry } from '../platform/handoff.js';
 import { E, clean, code, headline, html, i as ital, join, line, lines, section, type Html } from '../platform/tgHtml.js';
-import { formatAge, loadManagerConfig, recycleWindow, type ManagerConfig } from '../platform/manager.js';
+import { formatAge, idleStopWindow, loadManagerConfig, recycleWindow, type ManagerConfig } from '../platform/manager.js';
 import { sendToWindow } from '../platform/managerTyping.js';
 import type { Run } from '../platform/tmux.js';
 import type { NoticeSpec } from '../platform/digest.js';
@@ -100,8 +100,8 @@ export interface WindowTickDeps {
 }
 
 /** One check: reminders, then recycle. Returns short facts for tests and logs. */
-export async function windowUpkeep(d: WindowTickDeps): Promise<{ reminded: string[]; typed: string[]; recycled: string[] }> {
-  const out = { reminded: [] as string[], typed: [] as string[], recycled: [] as string[] };
+export async function windowUpkeep(d: WindowTickDeps): Promise<{ reminded: string[]; typed: string[]; recycled: string[]; stopped: string[] }> {
+  const out = { reminded: [] as string[], typed: [] as string[], recycled: [] as string[], stopped: [] as string[] };
   if (d.killed()) return out;
   const cfg = d.config();
   if (!cfg) return out;
@@ -137,7 +137,8 @@ export async function windowUpkeep(d: WindowTickDeps): Promise<{ reminded: strin
   }
 
   // 2. Recycle (manager first, then the worker windows). A recycle is not an outbound action, so quiet hours do not stop it.
-  const names = ['manager', ...Object.keys(cfg.windows).filter((n) => cfg.windows[n].kind === 'worker')];
+  // An on-demand window is never recycled (it is stopped when idle, step 3 below, and started fresh by the dispatcher).
+  const names = ['manager', ...Object.keys(cfg.windows).filter((n) => cfg.windows[n].kind === 'worker' && cfg.windows[n].on_demand !== true)];
   for (const name of names) {
     try {
       const r = await recycleWindow(d.run, cfg, d.env, name, { root: d.root, killed: d.killed, now: d.now, startup: d.sleep ? { sleep: d.sleep } : undefined });
@@ -152,6 +153,16 @@ export async function windowUpkeep(d: WindowTickDeps): Promise<{ reminded: strin
         if (d.routine) await d.routine({ kind: 'window_recycled', topic: 'alerts', text, silent: true, payload: { window: name } });
         else await d.alert(text, { silent: true }); // routine: no sound
       }
+    } catch {
+      // a failing window never stops the others
+    }
+  }
+
+  // 3. Idle stop of on-demand windows (apply, sources, boards, fixer): gives their memory back. The dispatcher starts one again when an item is due.
+  for (const name of Object.keys(cfg.windows).filter((n) => cfg.windows[n].kind === 'worker' && cfg.windows[n].on_demand === true)) {
+    try {
+      const r = await idleStopWindow(d.run, cfg, d.env, name, { root: d.root, killed: d.killed, now: d.now });
+      if (r.status === 'stopped') out.stopped.push(name);
     } catch {
       // a failing window never stops the others
     }

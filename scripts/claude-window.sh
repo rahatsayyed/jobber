@@ -91,4 +91,10 @@ $(cat "$ROLE_FILE")"
   ROLE_ARGS=(--append-system-prompt "$ROLE_TEXT")
 fi
 
-exec env -i ${ENV_ARGS[@]+"${ENV_ARGS[@]}"} "$CLAUDE_BIN" "$@" --settings "$SETTINGS" --setting-sources project,local --mcp-config "$ROOT/.mcp.json" --strict-mcp-config ${ROLE_ARGS[@]+"${ROLE_ARGS[@]}"}
+# Only the MCP servers this window needs (config/window-mcp.json, written by window-env.ts); a window not listed there gets all of .mcp.json.
+MCP_CONFIG="$ROOT/.jobber/window-mcp/$WINDOW.json"
+if [ ! -f "$MCP_CONFIG" ]; then
+  MCP_CONFIG="$ROOT/.mcp.json"
+fi
+
+exec env -i ${ENV_ARGS[@]+"${ENV_ARGS[@]}"} "$CLAUDE_BIN" "$@" --settings "$SETTINGS" --setting-sources project,local --mcp-config "$MCP_CONFIG" --strict-mcp-config ${ROLE_ARGS[@]+"${ROLE_ARGS[@]}"}

@@ -14,6 +14,7 @@ import { parseEnv } from '../src/platform/envFile.js';
 import { checkClassifierForLaunch } from '../src/platform/launchCheck.js';
 import { prepareWindowLaunch } from '../src/platform/windowLaunch.js';
 import { windowEnvLines } from '../src/platform/windowEnv.js';
+import { writeWindowMcpConfig } from '../src/platform/windowMcp.js';
 import { roleHash } from '../src/platform/windowRole.js';
 import { isDryRun } from '../src/safety/dryRun.js';
 
@@ -35,6 +36,13 @@ async function main(): Promise<void> {
   }
   const w = Object.hasOwn(cfg.windows, name) ? cfg.windows[name] : undefined;
   if (!w || w.kind !== 'worker') die(1, `window ${name} is not a worker window in config/manager-windows.json`);
+  // Per-window MCP subset (config/window-mcp.json) for claude-window.sh's --mcp-config. A listed server missing from .mcp.json
+  // refuses the start; an unlisted window keeps the full .mcp.json.
+  try {
+    writeWindowMcpConfig(ROOT, name);
+  } catch (e) {
+    die(1, (e as Error).message);
+  }
   let dotenv: Record<string, string> = {};
   try { dotenv = parseEnv(readFileSync(resolve(ROOT, '.env'), 'utf8')); } catch { /* no .env: process env only */ }
   const merged: NodeJS.ProcessEnv = { ...process.env, ...dotenv };

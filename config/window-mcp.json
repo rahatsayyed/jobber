@@ -1,0 +1,40 @@
+{
+  "_comment": "Which MCP servers (names from .mcp.json) each worker window loads. A window missing here loads ALL of .mcp.json (safe default). `agents` = the subagents the window dispatches, `direct` = servers the window main thread calls itself, `servers` = what the window gets (must cover both; tests/window-mcp.test.ts checks it against .claude/agents/*.md and config/windows/*.md). A change needs a window restart. Why: every claude window used to load all 12 servers (~1.5 GB per window).",
+  "windows": {
+    "mail": {
+      "agents": ["mail-operator", "reply-watcher"],
+      "direct": [],
+      "servers": ["db", "gmail"]
+    },
+    "linkedin": {
+      "agents": ["linkedin-operator"],
+      "direct": [],
+      "servers": ["linkedin", "outreach", "db"]
+    },
+    "sources": {
+      "agents": ["source-operator"],
+      "direct": [],
+      "servers": ["scout", "outreach", "db"]
+    },
+    "boards": {
+      "agents": ["naukri-operator", "wellfound-operator"],
+      "direct": [],
+      "servers": ["naukri", "wellfound", "outreach", "db"]
+    },
+    "apply": {
+      "agents": ["apply-operator"],
+      "direct": [],
+      "servers": ["applier", "naukri", "wellfound", "linkedin", "db"]
+    },
+    "pipeline": {
+      "agents": ["matcher", "contact-finder", "outreach-preparer", "reply-watcher", "followup-drafter"],
+      "direct": ["db", "gates", "job-fetch", "outreach"],
+      "servers": ["db", "gates", "job-fetch", "resume", "contacts", "linkedin", "gmail", "outreach"]
+    },
+    "fixer": {
+      "agents": [],
+      "direct": [],
+      "servers": []
+    }
+  }
+}

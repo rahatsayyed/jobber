@@ -10,7 +10,7 @@ import { takeWindowLock, windowLockHeld } from './windowLock.js';
 // The named windows live in the session Jobber.
 const shellQuote = (value: string): string => `'${value.replace(/'/g, `'\\''`)}'`;
 import { redactPane } from './redact.js';
-import { parseWindowFields, WORKER_LAUNCHER, type WindowFields } from './windowConfig.js';
+import { ON_DEMAND_IDLE_MIN, parseWindowFields, WORKER_LAUNCHER, type WindowFields } from './windowConfig.js';
 import { startWorkerWindow, typeStartupLine, windowTranscript } from './windowSession.js';
 
 export interface ManagerWindow extends WindowFields {
@@ -249,6 +249,46 @@ export const formatAge = (ms: number): string => {
   const m = Math.floor(ms / 60_000);
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
 };
+
+export type IdleStopResult = { status: 'stopped'; idleMs: number } | { status: 'skipped'; reason: string };
+
+/**
+ * For the scheduler ONLY. Stops an `on_demand` worker window (config/manager-windows.json) that has been idle for its
+ * `idle_stop_min` minutes (no dispatcher lock, no transcript or pane activity), to give its memory back. The dispatcher starts
+ * it again when the next item is due (windowReady.ts). Never touches a window that is not `on_demand`. Nothing happens while the kill switch is on.
+ */
+export async function idleStopWindow(
+  run: Run, cfg: ManagerConfig, env: NodeJS.ProcessEnv, name: string, d: RecycleDeps,
+): Promise<IdleStopResult> {
+  assertName(name);
+  const skip = (reason: string): IdleStopResult => ({ status: 'skipped', reason });
+  const w = Object.hasOwn(cfg.windows, name) ? cfg.windows[name] : undefined;
+  if (w?.kind !== 'worker' || w.on_demand !== true) return skip('not_on_demand');
+  if (d.killed()) return skip('killed');
+  const session = sessionName(cfg, env);
+  if (!(await listWindows(run, session)).some((x) => x.name === name)) return skip('absent');
+  if (windowLockHeld(d.root, name)) return skip('busy');
+  const lock = takeWindowLock(d.root, name, `idle-stop:${name}`);
+  if (!lock) return skip('busy');
+  try {
+    const now = (d.now ?? Date.now)();
+    const seen: number[] = [];
+    const pane = await windowActivityMs(run, session, name);
+    if (pane !== null) seen.push(pane);
+    const tr = windowTranscript(d.root, name, d.claudeHome);
+    if (tr) {
+      try { seen.push(statSync(tr).mtimeMs); } catch { /* no transcript yet */ }
+    }
+    if (seen.length === 0) return skip('activity_unknown');
+    const idle = now - Math.max(...seen);
+    if (idle < Math.max(IDLE_MS, (w.idle_stop_min ?? ON_DEMAND_IDLE_MIN) * 60_000)) return skip('active');
+    if (d.killed()) return skip('killed');
+    await killWindow(run, session, name);
+    return { status: 'stopped', idleMs: idle };
+  } finally {
+    lock.release();
+  }
+}
 
 export interface RecycleDeps extends TypeDeps {
   now?: () => number;

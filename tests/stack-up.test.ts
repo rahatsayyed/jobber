@@ -92,7 +92,7 @@ describe('up', () => {
         const n = c.indexOf('-n');
         return n >= 0 ? c[n + 1] : c[c.indexOf('-s') + 1];
       });
-    expect(order).toEqual(['bridge', 'mail', 'linkedin', 'sources', 'pipeline', 'boards', 'apply', 'fixer', 'manager', 'chat', 'scheduler', 'web']);
+    expect(order).toEqual(['bridge', 'mail', 'linkedin', 'pipeline', 'manager', 'chat', 'scheduler', 'web']);
     f.calls.length = 0;
     expect(await runUp(deps(f), { status: false })).toBe(0);
     expect(starts(f).filter((c) => c[1] === 'new-window' || c[1] === 'new-session')).toEqual([]);
@@ -266,7 +266,7 @@ describe('up', () => {
     expect(bridge.slice(bridge.indexOf('-s'), bridge.indexOf('-s') + 2)).toEqual(['-s', 'Jobber']);
     expect(bridge.join(' ')).toContain('telegram:bridge');
     expect(bridge.join(' ')).not.toContain(SECRET);
-    expect(f.sessions.get('Jobber')).toEqual(['bridge', 'mail', 'linkedin', 'sources', 'pipeline', 'boards', 'apply', 'fixer', 'manager', 'chat', 'scheduler', 'web']);
+    expect(f.sessions.get('Jobber')).toEqual(['bridge', 'mail', 'linkedin', 'pipeline', 'manager', 'chat', 'scheduler', 'web']);
     expect(d.out.some((l) => /^\s*bridge\s+running\s/.test(l))).toBe(true);
     // a second run finds it and starts nothing
     const again = deps(f);
@@ -295,12 +295,13 @@ describe('up', () => {
     expect([...f.sessions.keys()]).toEqual(['Jobber']);
   });
 
-  it('npm run up always starts every worker window (mail, linkedin, boards, sources, pipeline, apply), manager and chat; no flag, nothing skipped', async () => {
+  it('npm run up starts the always-on worker windows (mail, linkedin, pipeline), manager and chat; boards, sources, apply and fixer are on demand', async () => {
     const f = fake();
     const d = deps(f);
     await runUp(d, { status: false });
     const wins = f.sessions.get('Jobber') ?? [];
-    for (const w of ['mail', 'linkedin', 'boards', 'sources', 'pipeline', 'apply', 'manager', 'chat']) expect(wins, w).toContain(w);
+    for (const w of ['mail', 'linkedin', 'pipeline', 'manager', 'chat']) expect(wins, w).toContain(w);
+    for (const w of ['boards', 'sources', 'apply', 'fixer']) expect(wins, w).not.toContain(w); // on demand: the scheduler starts them when an item is due
     expect(d.out.some((l) => /skipped \(lane/.test(l))).toBe(false);
     expect(d.out.join('\n')).not.toMatch(new RegExp('WINDOW_' + 'LANES'));
     // a second run starts nothing new

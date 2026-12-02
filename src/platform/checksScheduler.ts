@@ -310,7 +310,13 @@ export function schedulerChecks(): Check[] {
         const listed = await ctx.run('tmux', ['list-windows', '-t', '=Jobber', '-F', '#{window_name}']);
         if (listed.code === 0) {
           const running = new Set(listed.stdout.split('\n').map((l) => l.trim()).filter(Boolean));
-          const down = need.filter((w) => !running.has(w));
+          let onDemand: string[] = [];
+          try {
+            const wins = (JSON.parse(ctx.fs.read(cfgFile)) as { windows?: Record<string, { on_demand?: unknown }> }).windows ?? {};
+            onDemand = Object.keys(wins).filter((n) => wins[n]?.on_demand === true);
+          } catch { /* unreadable config was reported above */ }
+          const down = need.filter((w) => !running.has(w) && !onDemand.includes(w)); // an on-demand window is down by design
+
           if (down.length > 0) return warn(`these worker windows are not running: ${down.join(', ')} (the scheduler starts a missing window itself when an item is due; if it cannot, the item is skipped, never run headless)`, 'start them: npm run up');
         }
         const help = await ctx.run('claude', ['--help']);

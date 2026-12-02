@@ -17,7 +17,13 @@ export interface WindowFields extends WindowEnvSpec {
   lane?: string;
   /** Per-window override of WINDOW_RECYCLE_HOURS (1..72). */
   recycle_hours?: number;
+  /** On-demand window: `npm run up` does not start it (the scheduler starts it when an item is due) and the upkeep tick stops it after `idle_stop_min` idle minutes. */
+  on_demand?: boolean;
+  /** Idle minutes before an on-demand window is stopped (5..240, default ON_DEMAND_IDLE_MIN). */
+  idle_stop_min?: number;
 }
+
+export const ON_DEMAND_IDLE_MIN = 15;
 
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -51,13 +57,23 @@ export function parseWindowFields(name: string, w: Record<string, unknown>): Win
     }
     out.recycle_hours = w.recycle_hours;
   }
+  if (w.on_demand !== undefined) {
+    if (typeof w.on_demand !== 'boolean') throw new Error(`manager config: ${name}.on_demand must be true or false`);
+    out.on_demand = w.on_demand;
+  }
+  if (w.idle_stop_min !== undefined) {
+    if (typeof w.idle_stop_min !== 'number' || !Number.isInteger(w.idle_stop_min) || w.idle_stop_min < 5 || w.idle_stop_min > 240) {
+      throw new Error(`manager config: ${name}.idle_stop_min must be an integer 5..240`);
+    }
+    out.idle_stop_min = w.idle_stop_min;
+  }
   if (w.env_keys !== undefined) out.env_keys = strArray(name, 'env_keys', w.env_keys);
   if (w.env_prefixes !== undefined) out.env_prefixes = strArray(name, 'env_prefixes', w.env_prefixes);
   if (w.env !== undefined) {
     if (!isObj(w.env)) throw new Error(`manager config: ${name}.env must be an object`);
     out.env = w.env as Record<string, string>;
   }
-  const hasWorkerFields = out.role_prompt !== undefined || out.lane !== undefined || out.recycle_hours !== undefined || out.env_keys !== undefined || out.env_prefixes !== undefined || out.env !== undefined;
+  const hasWorkerFields = out.role_prompt !== undefined || out.lane !== undefined || out.recycle_hours !== undefined || out.on_demand !== undefined || out.idle_stop_min !== undefined || out.env_keys !== undefined || out.env_prefixes !== undefined || out.env !== undefined;
   if (hasWorkerFields && out.kind !== 'worker') throw new Error(`manager config: ${name} sets worker fields but kind is not worker`);
   if (out.kind === 'worker') validateWindowEnvSpec(name, out);
   return out;

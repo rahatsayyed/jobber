@@ -233,6 +233,11 @@ async function inner(deps: StackDeps, env: NodeJS.ProcessEnv, status: boolean, c
         if (r.code !== 0) warnings.push(`could not create tmux session ${csession}`);
       }
       for (const name of Object.keys(cfg.windows)) {
+        // An on-demand window (apply, sources, boards, fixer) is not started here: the scheduler starts it when an item is due and stops it when idle.
+        if (cfg.windows[name].on_demand === true) {
+          say(`window ${name}: on demand (the scheduler starts it when an item is due)`);
+          continue;
+        }
         try {
           // An idle worker window that runs with an old role (started before the role prompt, or the role file changed) is restarted
           // first; a busy one is left alone and reported.
@@ -359,7 +364,8 @@ async function inner(deps: StackDeps, env: NodeJS.ProcessEnv, status: boolean, c
   } else {
     rows.push(['bridge', stackNames.has('bridge') ? 'running' : 'not running', `tmux attach -t ${session}`]);
     for (const n of [...Object.keys(cfg?.windows ?? {}), 'manager', 'chat']) {
-      rows.push([n, cNames.has(n) ? 'running' : 'not running', `tmux attach -t ${csess}`]);
+      const onDemand = cfg?.windows[n]?.on_demand === true; // not started by design: the scheduler starts it when an item is due
+      rows.push([n, cNames.has(n) ? 'running' : onDemand ? 'on demand' : 'not running', `tmux attach -t ${csess}`]);
     }
   }
   const sched = env.SCHEDULER_ENABLED === 'false' ? 'disabled' : unitNow ? 'unit loaded' : stackNames.has('scheduler') ? 'running' : 'not running';
