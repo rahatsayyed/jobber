@@ -61,8 +61,13 @@ cd "$ROOT"
 # The bot token must never reach a Claude window, even when the parent environment carries it.
 unset TELEGRAM_BOT_TOKEN
 # Project MCP servers only: the owner's user-level servers (for example a python code-review-graph server) would start in the chat
-# and manager windows and eat memory and CPU.
-if [ -f "$ROOT/.mcp.json" ]; then
-  exec claude "$@" --mcp-config "$ROOT/.mcp.json" --strict-mcp-config
+# window and eat memory and CPU. The chat window gets only the servers of config/window-mcp.json (written by ensureChatWindow to
+# .jobber/window-mcp/chat.json); without that file it gets all of .mcp.json.
+MCP_CONFIG="$ROOT/.jobber/window-mcp/chat.json"
+if [ ! -f "$MCP_CONFIG" ]; then
+  MCP_CONFIG="$ROOT/.mcp.json"
+fi
+if [ -f "$MCP_CONFIG" ]; then
+  exec claude "$@" --mcp-config "$MCP_CONFIG" --strict-mcp-config
 fi
 exec claude "$@"

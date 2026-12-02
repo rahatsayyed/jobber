@@ -57,6 +57,37 @@ describe('config/window-mcp.json', () => {
   });
 });
 
+describe('chat window', () => {
+  it('config/window-mcp.json gives chat only db and outreach', () => {
+    expect(windowMcpServers(cfg, 'chat')).toEqual(['db', 'outreach']);
+  });
+
+  it('ensureChatWindow writes the chat subset before it starts the window, and claude-session.sh reads it', async () => {
+    const r = mkdtempSync(join(tmpdir(), 'chatmcp-'));
+    mkdirSync(join(r, 'config'));
+    mkdirSync(join(r, '.jobber'));
+    writeFileSync(join(r, 'config', 'window-mcp.json'), JSON.stringify({ windows: { chat: { servers: ['db'] } } }));
+    writeFileSync(join(r, '.mcp.json'), JSON.stringify({ mcpServers: { db: { command: 'x' }, gmail: { command: 'y' } } }));
+    const run = async (_c: string, args: string[]) => ({ stdout: args[0] === 'list-windows' ? '' : '', code: 0 });
+    const { ensureChatWindow } = await import('../src/telegram/chatwin/ensure.js');
+    expect(await ensureChatWindow(run, { session: 'Jobber' }, {}, r)).toBe('started');
+    expect(JSON.parse(readFileSync(join(r, '.jobber', 'window-mcp', 'chat.json'), 'utf8'))).toEqual({ mcpServers: { db: { command: 'x' } } });
+    const sh = readFileSync(join(ROOT, 'scripts', 'claude-session.sh'), 'utf8');
+    expect(sh).toContain('.jobber/window-mcp/chat.json');
+    expect(sh).toMatch(/--mcp-config "\$MCP_CONFIG" --strict-mcp-config/);
+  });
+
+  it('a broken config does not stop the chat window: the stale subset is removed (full .mcp.json is used)', async () => {
+    const r = mkdtempSync(join(tmpdir(), 'chatmcp2-'));
+    mkdirSync(join(r, '.jobber', 'window-mcp'), { recursive: true });
+    writeFileSync(join(r, '.jobber', 'window-mcp', 'chat.json'), '{}');
+    const run = async () => ({ stdout: '', code: 0 });
+    const { ensureChatWindow } = await import('../src/telegram/chatwin/ensure.js');
+    await ensureChatWindow(run, { session: 'Jobber' }, {}, r); // no config/window-mcp.json here
+    expect(existsSync(join(r, '.jobber', 'window-mcp', 'chat.json'))).toBe(false);
+  });
+});
+
 describe('writeWindowMcpConfig', () => {
   function tmpRoot(windows: object): string {
     const r = mkdtempSync(join(tmpdir(), 'wmcp-'));

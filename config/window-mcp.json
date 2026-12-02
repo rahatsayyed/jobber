@@ -31,6 +31,11 @@
       "direct": ["db", "gates", "job-fetch", "outreach"],
       "servers": ["db", "gates", "job-fetch", "resume", "contacts", "linkedin", "gmail", "outreach"]
     },
+    "chat": {
+      "agents": [],
+      "direct": ["db", "outreach"],
+      "servers": ["db", "outreach"]
+    },
     "fixer": {
       "agents": [],
       "direct": [],
