@@ -1,6 +1,6 @@
 // src/heal/land.ts
 // Landing, restart, watch and rollback of a heal branch. All of it is code: the model never merges, restarts or reverts.
-//   landAttempt      gate again -> verify in the worktree (tsc + full vitest) -> `git merge --ff-only` into the live branch (prev_head kept)
+//   landAttempt      gate again -> verify in the worktree (tsc + full vitest, only NEW failures block) -> `git merge --ff-only` into the live branch (prev_head kept)
 //                    -> boot check on the live checkout -> restart is queued (restart_state pending)
 //   runPendingRestart restarts only what changed and only when idle (scheduler_runs `running` is checked before AND right before each
 //                    restart; a busy window postpones the restart to the next tick), optional requeue, then the scheduler daemon last
@@ -8,7 +8,8 @@
 //                    landed commits with `git revert` (never `reset --hard`, which would drop owner work), restarts again and alerts
 // Every function takes its effects (git, tests, tmux, clock) through HealDeps so tests run against a temp repo and fakes.
 import type BetterSqlite3 from 'better-sqlite3';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { peekLock } from '../platform/lock.js';
 import { loadManagerConfig, restartWindowWithMemory, sessionName } from '../platform/manager.js';
@@ -55,12 +56,46 @@ export interface HealDeps {
 
 const tail = (s: string): string => s.split('\n').filter((l) => l.trim() !== '').slice(-8).join(' | ').slice(0, 400);
 
-export async function defaultVerify(run: Run, cwd: string): Promise<VerifyResult> {
+/** Failed tests of one vitest json report, as `file :: full name` keys (a suite that fails to load is `file :: <suite>`). */
+export function failedTestKeys(jsonText: string): Set<string> {
+  const keys = new Set<string>();
+  try {
+    const j = JSON.parse(jsonText) as { testResults?: Array<{ name?: string; status?: string; assertionResults?: Array<{ fullName?: string; title?: string; status?: string }> }> };
+    for (const f of j.testResults ?? []) {
+      const file = path.basename(String(f.name ?? '?'));
+      const bad = (f.assertionResults ?? []).filter((a) => a.status === 'failed');
+      for (const a of bad) keys.add(`${file} :: ${a.fullName ?? a.title ?? '?'}`);
+      if (f.status === 'failed' && bad.length === 0) keys.add(`${file} :: <suite>`);
+    }
+  } catch { /* unreadable report: no keys, the caller then treats the run as failed */ }
+  return keys;
+}
+
+async function vitestJson(run: Run, cwd: string, files: string[]): Promise<{ code: number; keys: Set<string>; text: string; stdout: string }> {
+  const out = path.join(mkdtempSync(path.join(tmpdir(), 'jobber-heal-vt-')), 'report.json');
+  try {
+    const r = await run('npx', ['vitest', 'run', ...files, '--reporter=json', `--outputFile=${out}`], { cwd, timeoutMs: 1_800_000, env: { CI: '1' } });
+    const text = existsSync(out) ? readFileSync(out, 'utf8') : '';
+    return { code: r.code, keys: failedTestKeys(text), text, stdout: `${r.stdout}\n${r.stderr ?? ''}` };
+  } finally { rmSync(path.dirname(out), { recursive: true, force: true }); }
+}
+
+/**
+ * tsc plus the full vitest run in the worktree. Owner decision 2026-12-03: only NEW failures block a landing. A test that fails in the worktree is
+ * run again, file by file, in the live checkout (the base of the branch); one that fails there too is an old failure, not caused by the fix.
+ * tsc errors and an unreadable test report always block.
+ */
+export async function defaultVerify(run: Run, cwd: string, baseRoot?: string): Promise<VerifyResult> {
   const t = await run('npx', ['tsc', '-p', '.', '--noEmit'], { cwd, timeoutMs: 600_000 });
   if (t.code !== 0) return { ok: false, step: 'tsc', tail: tail(`${t.stdout}\n${t.stderr ?? ''}`) };
-  const v = await run('npx', ['vitest', 'run'], { cwd, timeoutMs: 1_800_000, env: { CI: '1' } });
-  if (v.code !== 0) return { ok: false, step: 'vitest', tail: tail(`${v.stdout}\n${v.stderr ?? ''}`) };
-  return { ok: true };
+  const v = await vitestJson(run, cwd, []);
+  if (v.code === 0) return { ok: true };
+  if (!baseRoot || v.keys.size === 0) return { ok: false, step: 'vitest', tail: tail(v.stdout) };
+  const files = [...new Set([...v.keys].map((k) => k.split(' :: ')[0] ?? ''))].filter((f) => f !== '');
+  const base = await vitestJson(run, baseRoot, files);
+  const fresh = [...v.keys].filter((k) => !base.keys.has(k));
+  if (fresh.length > 0) return { ok: false, step: 'vitest', tail: `new failures (${fresh.length}): ${fresh.slice(0, 4).join(' | ')}`.slice(0, 400) };
+  return { ok: true, tail: `${v.keys.size} old failures ignored (they fail on the live checkout too)` };
 }
 
 async function defaultBootCheck(d: HealDeps, cwd: string, phase: 'pre_restart' | 'post_restart'): Promise<boolean> {
@@ -273,7 +308,7 @@ export async function landAttempt(d: HealDeps, attemptId: number): Promise<LandR
     const ff = await d.run('git', ['merge-base', '--is-ancestor', prev.out, att.branch], { cwd: d.root, timeoutMs: 30_000 });
     if (ff.code !== 0) return await stop('stale_base', 'open', 'the live branch moved on since the fix was cut; a new heal will start from the new head');
     // 3. verify in the worktree: tsc and the FULL vitest run.
-    const v = await (d.verify ?? ((cwd) => defaultVerify(d.run, cwd)))(wt);
+    const v = await (d.verify ?? ((cwd) => defaultVerify(d.run, cwd, d.root)))(wt);
     if (!v.ok) return await stop('verify_failed', 'gave_up', `${v.step ?? 'verify'} failed: ${v.tail ?? ''}`);
     if (d.killed()) return { ok: false, reason: 'kill switch is on' };
     // 3b. LIVE TRY of the real action (when it can be tried): a pass is required, a skip waits, a fail sends the fixer back once.

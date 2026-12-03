@@ -102,7 +102,7 @@ describe('detection into the ledger', () => {
     mkdirSync(path.join(dir, '.jobber', 'diag'));
     writeFileSync(path.join(dir, '.jobber', 'diag', 'linkedin-2026.json'), JSON.stringify({ platform: 'linkedin', code: 'dialog_controls_missing' }));
     setState(db, 'drip_last_refusal_mail', JSON.stringify({ at: NOW.toISOString(), reason: 'dispatch_error' }), NOW);
-    for (let i = 0; i < 5; i++) db.prepare("INSERT INTO jobs (id, status, created_at) VALUES (?, 'jd_pending', datetime('now', '-3 days'))").run(`jd${i}`);
+    for (let i = 0; i < 5; i++) db.prepare("INSERT INTO jobs (id, status, created_at) VALUES (?, 'jd_pending', '2026-11-18 12:00:00')").run(`jd${i}`);
     ingestFailures(db, dir, NOW);
     const sig = (s: string) => getLedgerBySignature(db, s);
     expect(sig('run:crashed:dispatch_error')).toMatchObject({ count: 2, state: 'open', verdict: 'heal' });

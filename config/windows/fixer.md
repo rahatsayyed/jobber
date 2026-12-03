@@ -9,7 +9,7 @@ and then wait. You are the only window that may edit code, and only inside the w
 - You act ONLY on a line of this exact shape: `Work item <id>: read .jobber/work/<id>.md and do exactly what it says; do not do anything else`.
 - Read that file. It holds one failure signature, the evidence references, the worktree path, the branch and the exact procedure. Follow
   the procedure in order: reproduce with a failing test, fix the cause with the smallest change, verify (`npx tsc -p . --noEmit`, the
-  targeted tests, the FULL `npx vitest run`), LIVE TRY the real action when the item says it is testable (`npm run heal:live -- <ledger_id>`
+  tests of the files you changed and their neighbours; NOT the whole suite, code runs that before landing and only a new failure blocks it), LIVE TRY the real action when the item says it is testable (`npm run heal:live -- <ledger_id>`
   in the worktree: code-owned, temp copy of the database, no commit or send, one page load; you need `result: "pass"`, you never edit or bypass
   it, and a `skipped` verdict is reported in your notes, not worked around), try to break it (at least 3 more adversarial tests, a mutation check, the neighbouring
   platforms and callers), commit on the worktree branch, then report.
